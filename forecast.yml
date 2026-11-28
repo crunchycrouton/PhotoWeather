@@ -1,0 +1,60 @@
+name: Photo conditions forecast
+
+on:
+  schedule:
+    # GitHub cron is UTC only. Each time is listed for both EST and EDT;
+    # the guard step below keeps only the run that lands on the right local hour.
+    - cron: "0 23,0 * * *"    # 7 p.m. Eastern (EDT, EST)
+    - cron: "30 8,9 * * *"    # 4:30 a.m. Eastern (EDT, EST)
+  workflow_dispatch:           # manual run from the Actions tab
+
+permissions:
+  contents: write              # lets the evening run commit log.csv
+
+jobs:
+  forecast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Decide which run this is
+        id: mode
+        run: |
+          H=$(TZ=America/New_York date +%H)
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then MODE=evening
+          elif [ "$H" = "19" ]; then MODE=evening
+          elif [ "$H" = "04" ]; then MODE=morning
+          else MODE=skip
+          fi
+          echo "Local hour $H -> $MODE"
+          echo "mode=$MODE" >> "$GITHUB_OUTPUT"
+
+      - name: Evening forecast for tomorrow
+        if: steps.mode.outputs.mode == 'evening'
+        env:
+          NWS_CONTACT: ${{ secrets.NWS_CONTACT }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: python forecast.py --ntfy "$NTFY_TOPIC" --log log.csv
+
+      - name: Morning recheck (only pushes if score is 60+)
+        if: steps.mode.outputs.mode == 'morning'
+        env:
+          NWS_CONTACT: ${{ secrets.NWS_CONTACT }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          python forecast.py --date "$(TZ=America/New_York date +%F)" \
+            --ntfy "$NTFY_TOPIC" --min-score 60
+
+      - name: Commit log
+        if: steps.mode.outputs.mode == 'evening'
+        run: |
+          git config user.name "fog-forecast-bot"
+          git config user.email "fog-forecast-bot@users.noreply.github.com"
+          git add log.csv
+          git diff --cached --quiet || git commit -m "Log forecast for $(date -u +%F)"
+          git push
