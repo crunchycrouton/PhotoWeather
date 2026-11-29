@@ -22,6 +22,7 @@ Usage:
   python forecast.py --ntfy TOPIC          # push the SHORT version to ntfy.sh/TOPIC
   python forecast.py --ntfy TOPIC --min-score 60   # push only if headline >= 60
   python forecast.py --log log.csv         # append a row
+  python forecast.py --html site/index.html --click https://you.github.io/PhotoWeather/
 
 The full report prints to stdout; ntfy gets only the headline verdicts and watches.
 Stdlib only (Python 3.9+; on Windows `pip install tzdata`).
@@ -32,7 +33,7 @@ import argparse, csv, json, math, os, re, sys, urllib.parse, urllib.request
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-LAT, LON = 42.119, -71.325            # Norfolk, MA
+LAT, LON = 42.12, -71.33              # Norfolk, MA area (rounded: the NWS grid is ~2.5 km anyway)
 TZ = ZoneInfo("America/New_York")
 UTC = timezone.utc
 FOG_CAUTION = 0.65   # placeholder: model grids rarely resolve fog, so scale fog scores down
@@ -773,15 +774,6 @@ def light_lines(g, name, a, b, aq_at, clearing):
     return ["   %s  %s" % (rng(s, e), lab) for s, e, lab in runs]
 
 
-def horizon_words(pl, per, direction):
-    if pl is None:
-        return None
-    state = "clear" if pl < 20 else "partly blocked" if pl < 50 else "BLOCKED"
-    detail = "/".join("%d" % per[k] for k in sorted(per))
-    return "Horizon toward the sun (%s): %s (low cloud %s%% at %s km)" % (
-        direction, state, detail, "/".join(str(k) for k in sorted(per)))
-
-
 def place_types(direction, p, color, pl, m, fogwatch, frost):
     out = []
     open_view = color >= 40 and not (pl is not None and pl >= 50)
@@ -943,24 +935,31 @@ def afd_excerpt(afd, limit=1800):
 
 
 # ---------- build ----------
-def category_block(g, m, name, a, b, keys, aq, include_ground=True, keys0=None):
-    L = ["  Clouds: " + cloud_words(m),
-         "  Wind: " + wind_words(m),
-         "  Temp: " + temp_words(m),
-         "  Rain: " + rain_words(g, m, keys, a, b),
-         "  Atmosphere: " + atmosphere_words(m, aq)]
-    if include_ground:
-        L.append("  Ground: " + ground_words(g, m, keys0 or keys[0]))
-    return L
+def horizon_text(pl, per):
+    if pl is None:
+        return None
+    state = "clear" if pl < 20 else "partly blocked" if pl < 50 else "BLOCKED"
+    detail = "/".join("%d" % per[k] for k in sorted(per))
+    return "%s (low cloud %s%% at %s km)" % (state, detail, "/".join(str(k) for k in sorted(per)))
+
+
+def category_rows(g, m, a, b, keys, aq, keys0=None, ground=False):
+    rows = [("Clouds", cloud_words(m)), ("Wind", wind_words(m)), ("Temp", temp_words(m)),
+            ("Rain", rain_words(g, m, keys, a, b)), ("Atmosphere", atmosphere_words(m, aq))]
+    if ground:
+        rows.append(("Ground", ground_words(g, m, keys0 or keys[0])))
+    return rows
 
 
 def build(grid_json, layers, now, events, extras=None, path=None, aq=None, obs=None, afd=None, sample=None):
+    """Returns (doc, headline, summary, first_color, first_date, fog). doc is structured data that
+    render_text / render_short / render_html all draw from."""
     extras, path, aq = extras or {}, path or {}, aq or {}
     g = Grid(grid_json, layers)
     def aq_at(k): return aq.get(k)
-    full, verdicts, watch_short = [], [], []
-    scored, mets, clearing = [], [], None
-    marks_all = []
+    doc = {"sample": sample, "now": now, "verdicts": [], "events": [], "watches": [],
+           "pressure": [], "obs": [], "afd": [], "times": [], "data": ""}
+    scored, mets, clearing, marks_all = [], [], None, []
 
     for name, when in events:
         az = sun_pos(when)[1]
@@ -996,43 +995,44 @@ def build(grid_json, layers, now, events, extras=None, path=None, aq=None, obs=N
         ground_wet = rain12 >= 1.0
         pm_prof = light_profile(pm_, sun_pos(pa + (pb - pa) / 2)[0], aq_at(ek), is_clearing, ground_wet)
         mo_prof = light_profile(mm, 2.0, aq_at(ek), is_clearing, ground_wet)
+        pinfo = precip_info(pm_) if pm_["pop"] >= 40 else None
 
-        # headline verdicts
-        stretch = "%s: %s, %s; wind %d mph; %s; %dF (feels %d)" % (
-            plabel.lower(), pm_prof["kind"].lower(), pm_prof["bright"], round(pm_["wind"]),
-            "dry" if precip_info(pm_) is None or pm_["pop"] < 40
-            else "%s %s" % (precip_info(pm_)["intensity"], precip_info(pm_)["kind"]),
+        stretch_txt = "%s, %s; wind %d mph; %s; %dF (feels %d)" % (
+            pm_prof["kind"].lower(), pm_prof["bright"], round(pm_["wind"]),
+            "dry" if pinfo is None else "%s %s" % (pinfo["intensity"], pinfo["kind"]),
             round(pm_["temp_avg"]), round(pm_["app_avg"]))
-        moment = "moment: color %d (%s)" % (color, color_words(color).split(":")[0])
-        head = "%s %s %s" % (name.upper(), day_word(when, now), clock(when))
-        verdicts.append("%s | %s | %s" % (head, moment, stretch) if name == "sunrise"
-                        else "%s | %s | %s" % (head, stretch, moment))
+        moment_txt = "color %d (%s)" % (color, color_words(color).split(":")[0])
+        doc["verdicts"].append({"name": name, "head": "%s %s %s" % (name.upper(), day_word(when, now), clock(when)),
+                                "color": color, "moment": moment_txt, "stretch": stretch_txt,
+                                "stretch_label": plabel.lower()})
 
-        # full block
-        full += ["", "%s %s, %s %d" % (name.upper(), day_word(when, now), when.strftime("%a %b"), when.day)]
-        full.append(" %s MOMENT (%s)" % (name.upper(), rng(ma, mb)))
-        full.append("  Sky color: %d/100, %s" % (color, color_words(color)))
-        hz = horizon_words(pl, per, d)
-        if hz: full.append("  " + hz)
         tone = ("blue to pink glow, then deep orange-red at the horizon" if name == "sunrise"
                 else "orange-red, then pink and violet afterglow, then blue")
         if color < 20: tone = "little color: gray to dull pink glow at best"
-        full.append("  Light: %s; %s; %s. Tone: %s." % (mo_prof["kind"], mo_prof["hard"], mo_prof["bright"], tone))
-        if mo_prof["special"]: full.append("  Also: " + "; ".join(mo_prof["special"]))
-        full += category_block(g, mm, name, ma, mb, mk, aq_at(ek), include_ground=False)
-        full.append(" %s (%s)" % (plabel, rng(pa, pb)))
-        full.append("  Light: %s; %s; ambient %s. Tone: %s." % (pm_prof["kind"], pm_prof["hard"],
-                                                               pm_prof["bright"], pm_prof["tone"]))
-        full += light_lines(g, name, pa, pb, aq_at, is_clearing)
-        if pm_prof["special"]: full.append("  Also: " + "; ".join(pm_prof["special"]))
-        full.append("  In the woods: " + pm_prof["woods"])
-        full += category_block(g, pm_, name, pa, pb, pk, aq_at(ek), keys0=pk[0])
-        pinfo = precip_info(pm_) if pm_["pop"] >= 40 else None
+        mrows = [("Sky color", "%d/100, %s" % (color, color_words(color)))]
+        hz = horizon_text(pl, per)
+        if hz: mrows.append(("Horizon (%s)" % d, hz))
+        mrows.append(("Light", "%s; %s; %s. Tone: %s." % (mo_prof["kind"], mo_prof["hard"], mo_prof["bright"], tone)))
+        if mo_prof["special"]: mrows.append(("Also", "; ".join(mo_prof["special"])))
+        mrows += category_rows(g, mm, ma, mb, mk, aq_at(ek))
+
+        srows = [("Light", "%s; %s; ambient %s. Tone: %s." % (pm_prof["kind"], pm_prof["hard"],
+                                                             pm_prof["bright"], pm_prof["tone"])),
+                 ("_hours", light_lines(g, name, pa, pb, aq_at, is_clearing))]
+        if pm_prof["special"]: srows.append(("Also", "; ".join(pm_prof["special"])))
+        srows.append(("In the woods", pm_prof["woods"]))
+        srows += category_rows(g, pm_, pa, pb, pk, aq_at(ek), keys0=pk[0], ground=True)
+
         fogish = (pm_["fog"] or mm["fog"] or (mm["vis_min"] is not None and mm["vis_min"] < 1)) \
             and pm_["wind"] < 7 and not (pinfo and pinfo["intensity"] in ("moderate", "heavy"))
-        places = place_types(d, pm_prof, color, pl, mm,
-                             fogish, mm["temp_min"] is not None and mm["temp_min"] <= 32)
-        full.append(" Places: " + "; ".join(places))
+        places = place_types(d, pm_prof, color, pl, mm, fogish,
+                             mm["temp_min"] is not None and mm["temp_min"] <= 32)
+        doc["events"].append({
+            "name": name, "color": color,
+            "head": "%s %s, %s %d" % (name.upper(), day_word(when, now), when.strftime("%a %b"), when.day),
+            "moment": {"title": "%s MOMENT" % name.upper(), "span": rng(ma, mb), "rows": mrows},
+            "stretch": {"title": plabel, "span": rng(pa, pb), "rows": srows},
+            "places": places})
         marks_all.append((name, when, sun_marks(name, when.date()), az))
 
     # watches
@@ -1067,56 +1067,166 @@ def build(grid_json, layers, now, events, extras=None, path=None, aq=None, obs=N
     gmax = max((m["gust"] or 0) for m in mets)
     if gmax >= 25 or wind >= 15:
         watches.append("WINDY: %.0f mph sustained, gusts to %.0f. Branches and gear will move." % (wind, max(gmax, wind)))
-    heavy = [m for m in mets if (precip_info(m) or {}).get("intensity") == "heavy" and m["pop"] >= 50]
-    if heavy: watches.append("HEAVY RAIN in the window.")
+    if [m for m in mets if (precip_info(m) or {}).get("intensity") == "heavy" and m["pop"] >= 50]:
+        watches.append("HEAVY RAIN in the window.")
     if any(m["snow"] for m in mets): watches.append("SNOW in the forecast.")
     if any(m["thunder"] >= 30 for m in mets): watches.append("THUNDER chance 30%+ in the window.")
-    if watches:
-        full += ["", "WATCHES"] + [" " + w for w in watches]
+    doc["watches"] = watches
+    doc["pressure"] = pressure_section(extras, events)
+    doc["obs"] = obs_lines(obs, now)
+    doc["afd"] = afd_excerpt(afd)
 
-    psec = pressure_section(extras, events)
-    if psec:
-        full += ["", "PRESSURE AND PATTERN"] + [" " + x for x in psec]
-    ol = obs_lines(obs, now)
-    if ol:
-        full += ["", "RIGHT NOW (observed)"] + [" " + x for x in ol]
-    ax = afd_excerpt(afd)
-    if ax:
-        full += ["", "FORECAST DISCUSSION"] + [" " + x for x in ax]
-
-    full += ["", "TIMES"]
     for name, when, mk_, az in marks_all:
-        e = sun_pos(when + timedelta(minutes=30))[0] if name == "sunrise" else sun_pos(when - timedelta(minutes=30))[0]
         if name == "sunrise":
-            full.append(" Sunrise %s %s (sun toward %s, %d deg azimuth)" % (day_word(when, now), clock(when), compass(az), round(az)))
-            if mk_["blue"] and mk_["glow"]: full.append("  Blue hour %s-%s (sun below the horizon)" % (clock(mk_["blue"]), clock(mk_["glow"])))
-            if mk_["glow"]: full.append("  Pre-sunrise glow %s-%s" % (clock(mk_["glow"]), clock(when)))
-            if mk_["golden_end"]: full.append("  Golden light until %s" % clock(mk_["golden_end"]))
-            if mk_["clear"]: full.append("  Sun clears trees and hills ~%s" % clock(mk_["clear"]))
+            L = []
+            if mk_["blue"] and mk_["glow"]: L.append("Blue hour %s-%s (sun below the horizon)" % (clock(mk_["blue"]), clock(mk_["glow"])))
+            if mk_["glow"]: L.append("Pre-sunrise glow %s-%s" % (clock(mk_["glow"]), clock(when)))
+            if mk_["golden_end"]: L.append("Golden light until %s" % clock(mk_["golden_end"]))
+            if mk_["clear"]: L.append("Sun clears trees and hills ~%s" % clock(mk_["clear"]))
+            doc["times"].append(("Sunrise %s %s (sun toward %s, %d deg)" % (day_word(when, now), clock(when), compass(az), round(az)), L))
         else:
-            full.append(" Sunset %s %s (sun toward %s, %d deg azimuth)" % (day_word(when, now), clock(when), compass(az), round(az)))
-            if mk_["clear"]: full.append("  Sun sinks to tree and hill height ~%s" % clock(mk_["clear"]))
-            if mk_["golden"]: full.append("  Golden light from %s" % clock(mk_["golden"]))
-            if mk_["after_end"]: full.append("  Afterglow %s-%s (color often peaks 10-20 min after sunset)" % (clock(when), clock(mk_["after_end"])))
-            if mk_["after_end"] and mk_["blue_end"]: full.append("  Blue hour %s-%s" % (clock(mk_["after_end"]), clock(mk_["blue_end"])))
+            L = []
+            if mk_["clear"]: L.append("Sun sinks to tree and hill height ~%s" % clock(mk_["clear"]))
+            if mk_["golden"]: L.append("Golden light from %s" % clock(mk_["golden"]))
+            if mk_["after_end"]: L.append("Afterglow %s-%s (color often peaks 10-20 min after sunset)" % (clock(when), clock(mk_["after_end"])))
+            if mk_["after_end"] and mk_["blue_end"]: L.append("Blue hour %s-%s" % (clock(mk_["after_end"]), clock(mk_["blue_end"])))
+            doc["times"].append(("Sunset %s %s (sun toward %s, %d deg)" % (day_word(when, now), clock(when), compass(az), round(az)), L))
 
     have = lambda ok: "ok" if ok else "MISSING"
-    data = ("Data: NWS ok, cloud layers %s, horizon check %s, pressure/upper wind %s, aerosols %s, "
-            "live obs %s, discussion %s" % (have(layers), have(path), have(extras), have(aq),
-                                            have(obs), have(afd)))
-    full += ["", data]
-
-    head_lines = []
-    if sample: head_lines.append("*** SAMPLE DATA (%s): NOT A REAL FORECAST ***" % sample)
-    head_lines.append("PHOTO CONDITIONS - %s" % now.strftime("%a %b %d, %I:%M %p").replace(" 0", " "))
-    verdict_block = ["", "VERDICTS"] + [" " + v for v in verdicts]
-    out = "\n".join(head_lines + verdict_block + full)
-    short = "\n".join(head_lines + [""] + verdicts + ([""] + watches if watches else [])
-                      + ["", "Full report: GitHub > Actions > latest run > Summary"])
-
+    doc["data"] = ("Data: NWS ok, cloud layers %s, horizon check %s, pressure/upper wind %s, aerosols %s, "
+                   "live obs %s, discussion %s" % (have(layers), have(path), have(extras), have(aq),
+                                                   have(obs), have(afd)))
     headline = max([s for _, s in scored] + [fog])
     summary = " ".join("%s%d" % ("sr" if n == "sunrise" else "ss", s) for n, s in scored) + " fog%d" % fog
-    return out, short, headline, summary, scored[0][1], events[0][1].date(), fog
+    return doc, headline, summary, scored[0][1], events[0][1].date(), fog
+
+
+# ---------- rendering ----------
+def verdict_line(v):
+    return ("%s | moment: %s | %s: %s" % (v["head"], v["moment"], v["stretch_label"], v["stretch"])
+            if v["name"] == "sunrise" else
+            "%s | %s: %s | moment: %s" % (v["head"], v["stretch_label"], v["stretch"], v["moment"]))
+
+
+def _title(doc):
+    return "PHOTO CONDITIONS - %s" % doc["now"].strftime("%a %b %d, %I:%M %p").replace(" 0", " ")
+
+
+def render_text(doc):
+    L = []
+    if doc["sample"]: L.append("*** SAMPLE DATA (%s): NOT A REAL FORECAST ***" % doc["sample"])
+    L += [_title(doc), "", "VERDICTS"] + [" " + verdict_line(v) for v in doc["verdicts"]]
+    for ev in doc["events"]:
+        L += ["", ev["head"]]
+        for part in (ev["moment"], ev["stretch"]):
+            L.append(" %s (%s)" % (part["title"], part["span"]))
+            for label, text in part["rows"]:
+                if label == "_hours": L += text
+                else: L.append("  %s: %s" % (label, text))
+        L.append(" Places: " + "; ".join(ev["places"]))
+    if doc["watches"]: L += ["", "WATCHES"] + [" " + w for w in doc["watches"]]
+    if doc["pressure"]: L += ["", "PRESSURE AND PATTERN"] + [" " + x for x in doc["pressure"]]
+    if doc["obs"]: L += ["", "RIGHT NOW (observed)"] + [" " + x for x in doc["obs"]]
+    if doc["afd"]: L += ["", "FORECAST DISCUSSION"] + [" " + x for x in doc["afd"]]
+    L += ["", "TIMES"]
+    for head, lines in doc["times"]:
+        L.append(" " + head)
+        L += ["  " + x for x in lines]
+    L += ["", doc["data"]]
+    return "\n".join(L)
+
+
+def render_short(doc, url=None):
+    L = []
+    if doc["sample"]: L.append("*** SAMPLE DATA (%s): NOT A REAL FORECAST ***" % doc["sample"])
+    L += [_title(doc), ""] + [verdict_line(v) for v in doc["verdicts"]]
+    if doc["watches"]: L += [""] + doc["watches"]
+    L += ["", "Full report: " + (url or "GitHub > Actions > latest run > Summary")]
+    return "\n".join(L)
+
+
+HTML_CSS = """
+:root{--bg:#f4f1ea;--card:#fff;--ink:#1d2430;--mute:#667085;--line:#e3ded2;--accent:#b4531c;
+--good:#1f7a4d;--ok:#a8740f;--low:#6b7280;--warn:#b42318;--warnbg:#fdecea}
+@media (prefers-color-scheme:dark){:root{--bg:#12151b;--card:#1b2029;--ink:#e8eaee;--mute:#9aa3b2;
+--line:#2b3340;--accent:#f0a36b;--good:#52c28a;--ok:#e0b052;--low:#8b94a3;--warn:#ff8a7a;--warnbg:#3a1f1c}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);
+font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:14px 12px 40px}
+h1{font-size:20px;margin:6px 0 2px}h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;
+color:var(--mute);margin:22px 4px 8px}
+.sub{color:var(--mute);font-size:13px;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0}
+.v{display:flex;gap:12px;align-items:flex-start}.v .t{flex:1}
+.v b{display:block;font-size:15px}.v span{display:block;font-size:14px;color:var(--mute);margin-top:2px}
+.pill{min-width:56px;text-align:center;border-radius:12px;padding:6px 4px;color:#fff;font-weight:700;
+line-height:1.1}.pill small{display:block;font-weight:500;font-size:10px;opacity:.9}
+.g{background:var(--good)}.o{background:var(--ok)}.l{background:var(--low)}
+.watch{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:10px 12px;margin:8px 0;
+font-size:14px;font-weight:600}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:10px 0;overflow:hidden}
+summary{cursor:pointer;padding:12px 14px;font-weight:700;list-style:none}
+summary::-webkit-details-marker{display:none}summary span{color:var(--mute);font-weight:500;font-size:13px}
+.rows{padding:0 14px 12px}.row{padding:8px 0;border-top:1px solid var(--line)}
+.row b{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.hours{margin:4px 0 0;padding:0;list-style:none;font-size:14px}.hours li{padding:3px 0}
+.places{font-size:14px;padding:10px 14px;border-top:1px solid var(--line);background:rgba(127,127,127,.06)}
+blockquote{margin:0;padding:0 0 0 10px;border-left:3px solid var(--accent);font-size:14px}
+blockquote p{margin:8px 0}.small{font-size:13px;color:var(--mute)}
+ul.plain{margin:0;padding-left:18px}ul.plain li{margin:4px 0}
+"""
+
+
+def render_html(doc, url=None):
+    from html import escape as e
+    def badge(c):
+        cls = "g" if c >= 60 else "o" if c >= 40 else "l"
+        return '<div class="pill %s">%d<small>color</small></div>' % (cls, c)
+    H = ['<!doctype html><html lang="en"><head><meta charset="utf-8">'
+         '<meta name="viewport" content="width=device-width,initial-scale=1">'
+         '<meta name="robots" content="noindex"><title>Photo conditions</title>'
+         '<style>%s</style></head><body><main>' % HTML_CSS]
+    H.append("<h1>Photo conditions</h1><p class='sub'>%s<br>Norfolk, MA. Reload for the latest run.</p>"
+             % e(doc["now"].strftime("Updated %a %b %d, %I:%M %p").replace(" 0", " ")))
+    if doc["sample"]:
+        H.append('<div class="watch">SAMPLE DATA (%s): not a real forecast</div>' % e(doc["sample"]))
+    for w in doc["watches"]:
+        H.append('<div class="watch">%s</div>' % e(w))
+    H.append("<h2>At a glance</h2>")
+    for v in doc["verdicts"]:
+        order = ([("Moment", v["moment"]), (v["stretch_label"].capitalize(), v["stretch"])]
+                 if v["name"] == "sunrise" else
+                 [(v["stretch_label"].capitalize(), v["stretch"]), ("Moment", v["moment"])])
+        H.append('<div class="card v">%s<div class="t"><b>%s</b>%s</div></div>' % (
+            badge(v["color"]), e(v["head"]),
+            "".join("<span><b style='display:inline;font-size:14px;color:var(--ink)'>%s:</b> %s</span>"
+                    % (e(a), e(b)) for a, b in order)))
+    for ev in doc["events"]:
+        H.append("<h2>%s</h2>" % e(ev["head"]))
+        for i, part in enumerate((ev["moment"], ev["stretch"])):
+            H.append('<details%s><summary>%s <span>%s</span></summary><div class="rows">'
+                     % (" open", e(part["title"].title()), e(part["span"])))
+            for label, text in part["rows"]:
+                if label == "_hours":
+                    H.append('<ul class="hours">%s</ul>' % "".join("<li>%s</li>" % e(x.strip()) for x in text))
+                else:
+                    H.append('<div class="row"><b>%s</b>%s</div>' % (e(label), e(text)))
+            H.append("</div></details>")
+        H.append('<div class="card places"><b>Places:</b> %s</div>' % e("; ".join(ev["places"])))
+    if doc["pressure"]:
+        H.append("<h2>Pressure and pattern</h2><div class='card'><ul class='plain'>%s</ul></div>"
+                 % "".join("<li>%s</li>" % e(x) for x in doc["pressure"]))
+    if doc["obs"]:
+        H.append("<h2>Right now (observed)</h2><div class='card'>%s</div>"
+                 % "<br>".join(e(x) for x in doc["obs"]))
+    if doc["afd"]:
+        H.append("<h2>Forecast discussion</h2><div class='card'><div class='small'>%s</div><blockquote>%s</blockquote></div>"
+                 % (e(doc["afd"][0]), "".join("<p>%s</p>" % e(x) for x in doc["afd"][1:])))
+    H.append("<h2>Times</h2><div class='card'>")
+    for head, lines in doc["times"]:
+        H.append("<b>%s</b><ul class='plain'>%s</ul>" % (e(head), "".join("<li>%s</li>" % e(x) for x in lines)))
+    H.append("</div><p class='small'>%s</p></main></body></html>" % e(doc["data"]))
+    return "".join(H)
 
 
 # ---------- sample data (offline test only) ----------
@@ -1202,6 +1312,8 @@ def main():
     ap.add_argument("--sample", choices=sorted(SAMPLES), help="offline test scenario")
     ap.add_argument("--now", help='pretend local time, "YYYY-MM-DD HH:MM" (testing)')
     ap.add_argument("--ntfy"); ap.add_argument("--log")
+    ap.add_argument("--html", help="also write a mobile-friendly web page to this path")
+    ap.add_argument("--click", help="page URL: ntfy notification opens it when tapped")
     ap.add_argument("--min-score", type=int, default=0,
                     help="only push to ntfy if the headline score is at least this")
     ap.add_argument("--date", help="both events on this local date YYYY-MM-DD")
@@ -1216,9 +1328,14 @@ def main():
         grid, layers = fetch_grid(), fetch_layers()
         extras, path = fetch_extras(), fetch_path(path_points(events))
         aq, obs, afd = fetch_aq(), fetch_obs(), fetch_afd()
-    full, short, headline, summary, first_score, first_date, fog = build(
+    doc, headline, summary, first_score, first_date, fog = build(
         grid, layers, now, events, extras, path, aq, obs, afd, a.sample)
-    print(full)
+    print(render_text(doc))
+    if a.html:
+        os.makedirs(os.path.dirname(os.path.abspath(a.html)), exist_ok=True)
+        with open(a.html, "w", encoding="utf-8") as fh:
+            fh.write(render_html(doc, a.click))
+    short = render_short(doc, a.click)
 
     if a.ntfy and headline >= a.min_score:
         body = short.encode("utf-8")
@@ -1226,7 +1343,7 @@ def main():
             body = body[:3900].rsplit(b"\n", 1)[0] + b"\n(trimmed)"
         urllib.request.urlopen(urllib.request.Request(
             "https://ntfy.sh/" + a.ntfy, data=body,
-            headers={"Title": "Photo conditions"}), timeout=30)
+            headers=dict({"Title": "Photo conditions"}, **({"Click": a.click} if a.click else {}))), timeout=30)
     if a.log and not a.sample:
         append_log(a.log, [first_date.isoformat(), summary, first_score, "", "", ""])
 
