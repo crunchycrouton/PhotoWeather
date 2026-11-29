@@ -467,7 +467,27 @@ def air_words(m):
     return "Air: %s (RH %d%%)" % (kind, round(rh))
 
 
-def event_lines(g, name, when, now, m, color, drama, pl, per, az, air, marks, spots_state_fn):
+def pattern_words(extras, key):
+    """Big-picture tendency from sea-level pressure and 850 hPa wind origin (rough rules of thumb)."""
+    if not extras: return None
+    bits = []
+    p = extras.get("pmsl", {}).get(key)
+    if p is not None:
+        bits.append("high pressure, stable and slow-changing (clear nights can bring fog)" if p >= 1022
+                    else "low pressure, unsettled with faster changes" if p <= 1008
+                    else "moderate pressure")
+    d = extras.get("w850", {}).get(key)
+    if d is not None:
+        if d >= 285 or d < 20:
+            bits.append("cold dry air from the N/NW: clear and crisp")
+        elif d < 170:
+            bits.append("air off the ocean: damp, low cloud and mist risk")
+        else:
+            bits.append("milder moist air from the S/W: more cloud, rain if a front is near")
+    return "Pattern: " + "; ".join(bits) if bits else None
+
+
+def event_lines(g, name, when, now, m, color, drama, pl, per, az, air, marks, spots_state_fn, pattern=None):
     d = compass(az)
     eff = None if m["low"] is None else (m["low"] if pl is None else 0.35 * m["low"] + 0.65 * pl)
     state, head, detail = sky_call(m, color, eff, d, name, pl)
@@ -506,6 +526,7 @@ def event_lines(g, name, when, now, m, color, drama, pl, per, az, air, marks, sp
         L.append("Cloud low/mid/high: %d/%d/%d%%. %s" % (m["low"], m["mid"], m["high"], air_words(m)))
     else:
         L.append("Sky cover %d%%. %s" % (m["sky"], air_words(m)))
+    if pattern: L.append(pattern)
     L.append("Light %s:" % ("after sunrise" if name == "sunrise" else "before sunset"))
     L += daylight_lines(g, name, when)
     line = "Wind %.0f mph (%s), %.0fF, %s" % (m["wind"], wind, m["temp_avg"], precip)
@@ -513,7 +534,7 @@ def event_lines(g, name, when, now, m, color, drama, pl, per, az, air, marks, sp
         line += ", vis %.1f mi" % m["vis_min"]
     L.append(line)
     if name == "sunset":
-        L.append("Afternoon check: look %s about 90 min before sunset. A low cloud bank on the horizon means skip it." % d)
+        L.append("Afternoon check: look %s about 90 min before sunset. A low cloud bank on the horizon means skip it. Then check live satellite (Windy app, Satellite layer): is the cloud edge clearing toward you? Chase openings up to an hour away." % d)
     return L
 
 
@@ -572,7 +593,7 @@ def build(grid_json, layers, now, events, extras=None, path=None, sample=None):
         color, drama = color_score(m, eff, air)
         scored.append((name, color))
         marks = sun_marks(name, when.date())
-        out += [""] + event_lines(g, name, when, now, m, color, drama, pl, per, az, air, marks, where_spots)
+        out += [""] + event_lines(g, name, when, now, m, color, drama, pl, per, az, air, marks, where_spots, pattern_words(extras, ek))
 
     watches = []
     fog = 0
