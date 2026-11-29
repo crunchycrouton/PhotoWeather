@@ -1,8 +1,8 @@
-PHOTO CONDITIONS - Sun Nov 29, 12:59 PM
+PHOTO CONDITIONS - Sun Nov 29, 1:35 PM
 
 VERDICTS
- SUNSET today 4:16 | before sunset: hard direct sun, bright; wind 5 mph; dry; 53F (feels 53) | moment: color 58 (some color possible)
- SUNRISE tomorrow 6:52 | moment: color 5 (little or no color expected) | after sunrise: fog-diffused glow, dark and gloomy; wind 10 mph; moderate rain; 51F (feels 50)
+ SUNSET today 4:16 | before sunset: hard direct sun, bright; wind 5 mph; dry; 55F (feels 55) | moment: color 58 (some color possible)
+ SUNRISE tomorrow 6:52 | moment: color 5 (little or no color expected) | after sunrise: dull wet light, dark and gloomy; wind 10 mph; moderate rain; 52F (feels 51)
 
 SUNSET today, Sun Nov 29
  SUNSET MOMENT (3:46-4:51 PM)
@@ -10,22 +10,22 @@ SUNSET today, Sun Nov 29
   Horizon toward the sun (WSW): clear (low cloud 0/0/0% at 25/75/150 km)
   Light: Hazy filtered sun; medium shadows, soft edges; subdued. Tone: orange-red, then pink and violet afterglow, then blue.
   Also: high cloud may catch color
-  Clouds: high thin veil (cirrostratus-like): white hazy sheet, sun and moon halos possible. Low/mid/high 0/0/87%. Base ~-100 ft. Models disagree: NWS says 47% total, layers imply ~87%
+  Clouds: high thin veil (cirrostratus-like): white hazy sheet, sun and moon halos possible. Low/mid/high 0/0/87%. Models disagree: NWS says 37% total, layers imply ~87%
   Wind: 3 mph, gusts to 8, from SSW. Trees: leaves rustle, light twigs move. Water: light ripples: soft, broken reflections
-  Temp: 53F, feels about the same. Dewpoint 39, spread 14
+  Temp: 54F, feels about the same. Dewpoint 40, spread 14
   Rain: Dry (chance 0%).
-  Atmosphere: clear air, comfortable (RH 59%), visibility 9.0 mi. Clean air aloft
+  Atmosphere: clear air, comfortable (RH 58%), visibility 9.0 mi. Clean air aloft
  BEFORE SUNSET (1:16-3:46 PM)
   Light: Hard direct sun; crisp, high-contrast shadows; ambient bright. Tone: warm yellow-gold.
    1:16-2:00 PM  Hard direct sun, bright, slightly warm
    2:00-3:00 PM  Hard direct sun, bright, warm yellow-gold
    3:00-3:46 PM  Hazy filtered sun, moderate, warm yellow-gold
   In the woods: high-contrast dappled light, bright highlights and dark pockets
-  Clouds: thin streaky high cloud (cirrus). Low/mid/high 0/0/36%. Base ~-100 ft
+  Clouds: thin streaky high cloud (cirrus). Low/mid/high 0/0/36%
   Wind: 5 mph (3-6), gusts to 13, from W. Trees: leaves rustle, light twigs move. Water: small waves: no reflections
-  Temp: 53F, feels about the same. Dewpoint 39, spread 14
+  Temp: 55F, feels about the same. Dewpoint 40, spread 15
   Rain: Dry (chance 0%).
-  Atmosphere: clear air, comfortable (RH 59%), visibility 9.0 mi. Clean air aloft
+  Atmosphere: clear air, comfortable (RH 57%), visibility 9.0 mi. Clean air aloft
   Ground: dry
  Places: open overlook or hilltop with a clear view toward the WSW; open water with a clear view toward the WSW (soft ripples, broken reflections)
 
@@ -33,34 +33,38 @@ SUNRISE tomorrow, Mon Nov 30
  SUNRISE MOMENT (6:17-7:12 AM)
   Sky color: 5/100, little or no color expected
   Horizon toward the sun (ESE): BLOCKED (low cloud 67/69/33% at 25/75/150 km)
-  Light: Fog-diffused glow; shadowless, luminous, very low contrast; dark and gloomy. Tone: little color: gray to dull pink glow at best.
-  Also: backlit fog may glow around the sun
-  Clouds: broken low cloud, big puffy or ragged (cumulus/stratocumulus); mid-level gray veil (altostratus-like), sun dimmed; high thin veil (cirrostratus-like): white hazy sheet, sun and moon halos possible. Low/mid/high 68/100/100%. Base ~1,400 ft
+  Light: Dull wet light; shadowless, low contrast; dark and gloomy. Tone: little color: gray to dull pink glow at best.
+  Clouds: broken low cloud, big puffy or ragged (cumulus/stratocumulus); mid-level gray veil (altostratus-like), sun dimmed; high thin veil (cirrostratus-like): white hazy sheet, sun and moon halos possible. Low/mid/high 68/100/100%. Base ~500 ft
   Wind: 9 mph, gusts to 25, from SSE. Trees: small branches sway steadily, loose leaves and debris blow. Water: small waves: no reflections
-  Temp: 49F, feels like 44 (wind chill). Dewpoint 48, spread 0: dew on grass and gear likely
-  Rain: Moderate rain, steady (100% chance), ~0.18 in over the period.
-  Atmosphere: fog, saturated (RH 98%), visibility 1.4 mi. Clean air aloft
+  Temp: 50F, feels like 46 (wind chill). Dewpoint 50, spread 0: dew on grass and gear likely
+  Rain: Moderate rain, steady (100% chance), ~0.22 in over the period.
+  Atmosphere: fog, saturated (RH 100%), visibility 1.3 mi
  AFTER SUNRISE (7:12-9:52 AM)
-  Light: Fog-diffused glow; shadowless, luminous, very low contrast; ambient dark and gloomy. Tone: pearly, pastel, low contrast.
-   7:12-9:52 AM  Fog-diffused glow, dark and gloomy, pearly, pastel, low contrast
-  Also: backlit fog may glow around the sun
+  Light: Dull wet light; shadowless, low contrast; ambient dark and gloomy. Tone: pearly, pastel, low contrast.
+   7:12-9:52 AM  Dull wet light, dark and gloomy, pearly, pastel, low contrast
   In the woods: dark understory; pines and hemlocks very dark
-  Clouds: broken low cloud, big puffy or ragged (cumulus/stratocumulus); mid-level gray veil (altostratus-like), sun dimmed; high thin veil (cirrostratus-like): white hazy sheet, sun and moon halos possible. Low/mid/high 78/100/100%. Base ~1,400 ft
+  Clouds: broken low cloud, big puffy or ragged (cumulus/stratocumulus); mid-level gray veil (altostratus-like), sun dimmed; high thin veil (cirrostratus-like): white hazy sheet, sun and moon halos possible. Low/mid/high 78/100/100%. Base ~400 ft
   Wind: 10 mph, gusts to 30, from SSE. Trees: small branches sway steadily, loose leaves and debris blow. Water: small waves: no reflections
-  Temp: 51F, feels about the same. Dewpoint 51, spread 0: dew on grass and gear likely
-  Rain: Moderate rain, steady (100% chance), ~0.45 in over the period.
-  Atmosphere: fog, saturated (RH 99%), visibility 0.4 mi. Clean air aloft
-  Ground: wet from recent rain (0.08 in in 12 h): glossy leaves, dark trunks, saturated color; dewy
- Places: low meadows, river corridors and pond edges where fog pools; woods for layered trunks
+  Temp: 52F, feels about the same. Dewpoint 52, spread 0: dew on grass and gear likely
+  Rain: Moderate rain, steady (100% chance), ~0.54 in over the period.
+  Atmosphere: fog, saturated (RH 100%), visibility 0.8 mi
+  Ground: wet from recent rain (0.10 in in 12 h): glossy leaves, dark trunks, saturated color; dewy
+ Places: woods or open ground: no standout choice
+
+WATCHES
+ WINDY: 10 mph sustained, gusts to 30. Branches and gear will move.
 
 PRESSURE AND PATTERN
- 1017 hPa, rising (+2.0 hPa in 6 h), middling pressure
- Pressure peaks near Sun 7 PM then falls: a high slides past, change coming after.
- What it means: low pulling away. Clearing from the west with fast-changing skies, breaks and shafts of light; air turns clean and dry; gusty NW wind first, then calming. Often the best light of the week, with low-cloud scraps lingering.
+ At sunset: 1017 hPa, rising (+2.0 hPa in 6 h), middling
+ At sunrise: 1009 hPa, falling fast (-5.8 hPa in 6 h), low
+ Pressure peaks near Sun 7 PM then falls: a high slides past, so fair now and change coming after.
+ What it means at sunset: low pulling away: clearing from the west, fast-changing skies, breaks and shafts of light; clean dry air; gusty NW wind first, then calming. Often the best light, low-cloud scraps may linger.
+ What it means at sunrise: deepening low: thick low cloud, rain and wind likely; gloomy, little direct sun.
+ Falling fast into the later shoot: a strong system (wind, heavy rain) is likely.
  Air mass: milder moist air from the S/W: more cloud, rain if a front is near.
 
 RIGHT NOW (observed)
- KOWD at 12:40 PM: 57F, dewpoint 36, wind 8 mph from W, vis 10.0 mi, clouds CLR 12500 ft, 1015 hPa
+ KOWD at 12:53 PM: 57F, dewpoint 36, wind 11 mph from W, gusts 21, vis 10.0 mi, clouds CLR, 1015 hPa
  Clear
 
 FORECAST DISCUSSION
