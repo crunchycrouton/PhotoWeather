@@ -462,4 +462,758 @@ def fog_scores(m, rain24):
     return out
 
 
-d
+def frost_score(m):
+    return round(100 * geomean([lin(m["temp_min"], 30, 36), lin(m["sky"], 30, 70),
+                                lin(m["wind"], 3, 8), lin(m["gap"], 3, 7)]))
+
+
+# ---------- weather descriptions ----------
+def layer_total(m):
+    if m["low"] is None: return None
+    return 100 * (1 - (1 - m["low"] / 100) * (1 - m["mid"] / 100) * (1 - m["high"] / 100))
+
+
+def precip_info(m):
+    """None if no meaningful precip, else dict(kind, intensity, style)."""
+    types, pop, rate = m["wx_types"], m["pop"], m["qph"]
+    has = any(k in t for t in types for k in ("rain", "drizzle", "snow", "sleet", "ice", "thunder", "freezing"))
+    if pop < 20 and not has:
+        return None
+    if any("freezing" in t for t in types): kind = "freezing rain/drizzle (icy)"
+    elif any("snow" in t for t in types) or (m["temp_avg"] <= 33 and pop >= 40 and rate > 0): kind = "snow"
+    elif any("sleet" in t or "ice" in t for t in types): kind = "sleet"
+    elif any("drizzle" in t for t in types) or (0 < rate < 0.25 and pop >= 40): kind = "drizzle"
+    else: kind = "rain"
+    ints = m["wx_int"] - {""}
+    if "heavy" in ints: inten = "heavy"
+    elif "moderate" in ints: inten = "moderate"
+    elif ints & {"light", "very_light"}: inten = "light"
+    else: inten = "light" if rate < 2.5 else "moderate" if rate < 7.6 else "heavy"
+    if kind == "drizzle": inten = "fine"
+    style = ("showery, on and off" if any("showers" in t for t in types)
+             else "steady" if pop >= 70 else "on and off")
+    return {"kind": kind, "intensity": inten, "style": style}
+
+
+def cloud_words(m):
+    lo, mi, hi = m["low"], m["mid"], m["high"]
+    parts = []
+    if lo is None:
+        sky = m["sky"]
+        word = ("clear" if sky < 10 else "a few clouds" if sky < 30 else "scattered clouds" if sky < 55
+                else "broken cloud" if sky < 85 else "overcast")
+        parts.append("%s (%d%% total; no layer data)" % (word, sky))
+    else:
+        if lo >= 80: parts.append("low gray deck (stratus-like), uniform and heavy")
+        elif lo >= 50: parts.append("broken low cloud, big puffy or ragged (cumulus/stratocumulus)")
+        elif lo >= 25: parts.append("scattered puffy low clouds (cumulus)")
+        elif lo >= 10: parts.append("a few small low puffs")
+        if mi >= 70: parts.append("mid-level gray veil (altostratus-like), sun dimmed")
+        elif mi >= 30: parts.append("patchy mid-level layers (altocumulus-like), ripple or mackerel texture possible")
+        elif mi >= 10: parts.append("scattered mid-level patches")
+        if hi >= 70: parts.append("high thin veil (cirrostratus-like): white hazy sheet, sun and moon halos possible")
+        elif hi >= 30: parts.append("thin streaky high cloud (cirrus)")
+        elif hi >= 10: parts.append("wisps of high cirrus")
+        if not parts: parts.append("clear sky")
+    line = "; ".join(parts)
+    if lo is not None:
+        line += ". Low/mid/high %d/%d/%d%%" % (lo, mi, hi)
+    if m["ceil"] is not None and m["ceil"] < 12000:
+        line += ". Base ~%s ft" % format(int(round(m["ceil"], -2)), ",")
+    tot = layer_total(m)
+    if tot is not None and abs(tot - m["sky"]) > 35:
+        line += ". Models disagree: NWS says %d%% total, layers imply ~%d%%" % (m["sky"], tot)
+    return line
+
+
+def wind_effects(avg, gust):
+    eff = max(avg, 0.6 * (gust or 0))
+    if eff < 1: leaves = "calm: leaves still, smoke rises straight"
+    elif eff < 4: leaves = "leaves barely stir"
+    elif eff < 8: leaves = "leaves rustle, light twigs move"
+    elif eff < 13: leaves = "leaves and small twigs in constant motion, small branches sway"
+    elif eff < 19: leaves = "small branches sway steadily, loose leaves and debris blow"
+    elif eff < 25: leaves = "larger branches and small trees sway"
+    else: leaves = "whole trees move, loud, branches may break"
+    g = gust or 0
+    if avg <= 3 and g <= 6: water = "glassy: mirror reflections"
+    elif avg <= 6 and g <= 10: water = "light ripples: soft, broken reflections"
+    elif avg <= 10: water = "small waves: no reflections"
+    else: water = "choppy: no reflections"
+    return leaves, water
+
+
+def wind_words(m):
+    lo, hi = m["wind_min"], m["wind_max"]
+    rngs = "" if lo is None or abs(hi - lo) < 2 else " (%d-%d)" % (round(lo), round(hi))
+    d = "" if m["wdir"] is None else ", from %s" % compass(m["wdir"])
+    gust = "" if not m["gust"] or m["gust"] < m["wind"] + 4 else ", gusts to %d" % round(m["gust"])
+    leaves, water = wind_effects(m["wind"], m["gust"])
+    return "%d mph%s%s%s. Trees: %s. Water: %s" % (round(m["wind"]), rngs, gust, d, leaves, water)
+
+
+def temp_words(m):
+    t, app = m["temp_avg"], m["app_avg"]
+    feel = ""
+    if abs(app - t) >= 2:
+        feel = ", feels like %d (%s)" % (round(app), "wind chill" if app < t else "humidity")
+    else:
+        feel = ", feels about the same"
+    rng_s = ""
+    if m["temp_min"] is not None and t - m["temp_min"] >= 3:
+        rng_s = " (low %d)" % round(m["temp_min"])
+    s = "%dF%s%s. Dewpoint %d, spread %d" % (round(t), rng_s, feel, round(t - m["gap"]), round(m["gap"]))
+    if m["gap"] <= 3 and m["temp_avg"] > 32: s += ": dew on grass and gear likely"
+    elif m["gap"] <= 3: s += ": frost or ice on surfaces likely"
+    return s
+
+
+def rain_words(g, m, keys, a, b):
+    info = precip_info(m)
+    th = ""
+    if m["thunder"] >= 20: th = " Thunder chance %d%%." % m["thunder"]
+    if info is None:
+        return "Dry (chance %d%%).%s" % (m["pop"], th)
+    if m["pop"] < 40:
+        return "Mostly dry: slight chance (%d%%) of %s.%s" % (m["pop"], info["kind"], th)
+    wet = [k for k in keys if g.pop.get(k, 0) >= 40]
+    timing = ""
+    if wet and len(wet) < len(keys):
+        s = max(wet[0].astimezone(TZ), a); e = min(wet[-1].astimezone(TZ) + timedelta(hours=1), b)
+        timing = ", around %s" % rng(s, e)
+    amt = m["qpf"] / 25.4
+    amt_s = "trace" if amt < 0.01 else "~%.2f in" % amt
+    return "%s %s, %s (%d%% chance%s), %s over the period.%s" % (
+        info["intensity"].capitalize(), info["kind"], info["style"], m["pop"], timing, amt_s, th)
+
+
+def atmosphere_words(m, aq):
+    v, rh = m["vis_min"], m["rh"]
+    if m["fog"] or (v is not None and v < 1):
+        kind = "dense fog" if v is not None and v < 0.25 else "fog"
+    elif v is not None and v < 3: kind = "mist, low visibility"
+    elif v is not None and v < 6: kind = "hazy"
+    else: kind = "clear air"
+    feel = "dry and crisp" if rh < 50 else "comfortable" if rh < 75 else "humid" if rh < 90 else "saturated"
+    s = "%s, %s (RH %d%%)" % (kind, feel, round(rh))
+    if v is not None and v < 10: s += ", visibility %.1f mi" % v
+    elif v is not None: s += ", visibility 10+ mi"
+    if aq:
+        aod, pm = aq
+        if (aod is not None and aod >= 0.5) or (pm is not None and pm >= 35):
+            s += ". Smoke or heavy haze likely (muted contrast, red sun)"
+        elif (aod is not None and aod >= 0.25) or (pm is not None and pm >= 15):
+            s += ". Noticeable haze aloft (warmer, lower contrast)"
+        elif aod is not None:
+            s += ". Clean air aloft"
+    return s
+
+
+def ground_words(g, m, keys0):
+    prior = [keys0 - timedelta(hours=i) for i in range(1, 25)]
+    r24 = sum(g.qpf[k] for k in prior if k in g.qpf)
+    r12 = sum(g.qpf[k] for k in prior[:12] if k in g.qpf)
+    bits = []
+    snowy = any("snow" in json.dumps(g.wx[k]).lower() for k in prior if k in g.wx)
+    if snowy and m["temp_avg"] <= 36: bits.append("fresh snow possible on the ground and branches")
+    if r12 >= 1.0: bits.append("wet from recent rain (%.2f in in 12 h): glossy leaves, dark trunks, saturated color" % (r12 / 25.4))
+    elif r24 >= 1.0: bits.append("damp from rain in the last day (%.2f in)" % (r24 / 25.4))
+    if m["temp_min"] is not None and m["temp_min"] <= 32 and m["gap"] <= 6 and m["sky"] < 60:
+        bits.append("frost likely on grass and rooftops")
+    elif m["gap"] <= 3: bits.append("dewy")
+    if not bits: bits.append("dry")
+    return "; ".join(bits)
+
+
+# ---------- light ----------
+def sun_strength(m, wet, fog):
+    """Share of direct sun reaching the ground, 0-1."""
+    if m["low"] is not None:
+        s = (1 - 0.95 * m["low"] / 100) * (1 - 0.8 * m["mid"] / 100) * (1 - 0.3 * m["high"] / 100)
+    else:
+        s = 1 - 0.9 * m["sky"] / 100
+    if wet: s *= 0.4
+    if fog: s *= 0.5
+    return clamp(s)
+
+
+def transmission(m, info, fog):
+    if m["low"] is not None:
+        t = (1 - 0.7 * m["low"] / 100) * (1 - 0.5 * m["mid"] / 100) * (1 - 0.2 * m["high"] / 100)
+    else:
+        t = 1 - 0.7 * m["sky"] / 100
+    if info and info["intensity"] == "heavy": t *= 0.5
+    elif info and m["pop"] >= 40: t *= 0.7
+    if fog: t *= 0.8
+    return t
+
+
+def brightness_label(rel):
+    if rel >= 0.5: return "bright"
+    if rel >= 0.3: return "moderate"
+    if rel >= 0.18: return "subdued"
+    if rel >= 0.1: return "dim"
+    return "dark and gloomy"
+
+
+def tone_words(elev, s, fog, rh, aq, wet):
+    if elev <= -4: return "cool blue"
+    if elev <= 0: return "blue and pink twilight"
+    if fog: return "pearly, pastel, low contrast"
+    if s < 0.25 or wet: return "flat neutral gray-white, slightly cool"
+    base = ("deep orange-red" if elev < 3 else "golden orange" if elev < 6 else
+            "warm yellow-gold" if elev < 15 else "slightly warm" if elev < 30 else "neutral white")
+    if aq and ((aq[0] or 0) >= 0.25 or (aq[1] or 0) >= 15):
+        base += ", hazy and reddened"
+    elif rh < 55 and s >= 0.6:
+        base += ", crisp and saturated"
+    elif rh >= 85:
+        base += ", muted"
+    return base
+
+
+def light_profile(m, elev, aq=None, clearing=False, ground_wet=False):
+    """The light, described: kind, hardness, brightness, tone, specials, woods."""
+    info = precip_info(m) if m["pop"] >= 40 else None
+    fog = m["fog"] or (m["vis_min"] is not None and m["vis_min"] < 1)
+    mist = m["vis_min"] is not None and m["vis_min"] < 3
+    wet = bool(info)
+    s = sun_strength(m, wet, fog)
+    t = transmission(m, info, fog)
+    lo, mi, hi = (m["low"], m["mid"], m["high"]) if m["low"] is not None else (None, None, None)
+    if elev <= 0:
+        rel = 0.18 if elev > -4 else 0.08
+    else:
+        rel = math.sqrt(clamp(math.sin(math.radians(elev)) / math.sin(math.radians(30)))) * t
+    bright = brightness_label(rel)
+    cirrus = lo is not None and hi >= 40 and lo < 20 and mi < 20
+    patchy = (lo is not None and 25 <= max(lo, mi) <= 85 and s > 0.15) or \
+             (lo is None and 30 <= m["sky"] <= 85 and s > 0.15)
+    sp = []
+    if elev <= -4:
+        kind, hard = "Blue-hour twilight", "no direct sun: even, shadowless sky light"
+    elif elev <= 0:
+        kind, hard = "Twilight glow", "no direct sun: soft, even light with color near the horizon"
+    elif fog:
+        kind, hard = "Fog-diffused glow", "shadowless, luminous, very low contrast"
+        if elev < 20: sp.append("backlit fog may glow around the sun")
+    elif info and info["kind"] == "snow":
+        kind, hard = "Soft snowy light", "shadowless, muted, bright if snow-covered"
+    elif info and info["kind"] == "drizzle":
+        kind, hard = "Soft misty light", "shadowless, low contrast, damp haze"
+    elif info:
+        kind, hard = "Dull wet light", "shadowless, low contrast"
+    elif s < 0.15:
+        kind, hard = "Soft overcast", "no direct sun: shadowless softbox light"
+    elif cirrus:
+        if s >= 0.8: kind, hard = "Slightly hazy sun", "defined shadows with slightly softened edges"
+        elif s >= 0.55: kind, hard = "Hazy filtered sun", "medium shadows, soft edges"
+        else: kind, hard = "Veiled sun", "weak, soft-edged shadows"
+    elif patchy:
+        kind = "Sun and cloud patches"
+        hard = ("light and shadow swap as clouds pass: contrast shifts constantly" if s >= 0.4
+                else "mostly filtered with brief sun breaks")
+        if s >= 0.3 and elev < 15: sp.append("moving patches of low warm light across the land")
+    elif s < 0.35:
+        kind, hard = "Mostly filtered light", "weak, soft shadows"
+    elif s < 0.7:
+        kind, hard = "Filtered sun", "medium-soft shadows"
+    elif elev < 6:
+        kind, hard = "Low golden sun", "long, crisp shadows, strong side light"
+    else:
+        kind, hard = "Hard direct sun", "crisp, high-contrast shadows"
+    if elev > 0 and (kind == "Hard direct sun" or kind == "Low golden sun") and elev >= 6:
+        pass
+    if patchy and elev < 15 and (m["rh"] > 65 or (aq and (aq[0] or 0) >= 0.2)):
+        sp.append("possible light shafts through cloud gaps")
+    if cirrus and elev < 8:
+        sp.append("high cloud may catch color")
+    if ground_wet and s >= 0.5:
+        sp.append("wet surfaces glisten")
+    if elev < 15 and s >= 0.5 and m["temp_min"] is not None and m["temp_min"] <= 32 and m["gap"] <= 6:
+        sp.append("low sun on frost: sparkle")
+    if mist and not fog and elev > 0:
+        sp.append("soft haze lowers contrast and adds depth")
+    if m["thunder"] >= 30:
+        sp.append("storm light possible: dark sky with bright breaks")
+    if clearing:
+        sp.append("clearing-storm light: fast-changing, rich color, hard-edged shafts")
+    if s >= 0.6 and elev > 0: woods = "high-contrast dappled light, bright highlights and dark pockets"
+    elif s >= 0.3 and elev > 0: woods = "patchy highlights, moderate contrast"
+    elif rel < 0.18: woods = "dark understory; pines and hemlocks very dark"
+    elif fog: woods = "layered trunks fading into glowing mist"
+    else: woods = "even soft glow on the understory, saturated greens and browns"
+    return {"kind": kind, "hard": hard, "bright": bright, "rel": rel, "s": s,
+            "tone": tone_words(elev, s, fog, m["rh"], aq, wet), "special": sp, "woods": woods,
+            "soft": s < 0.3 or rel < 0.3, "hard_sun": s >= 0.6 and elev > 0, "fog": fog}
+
+
+def light_label(p):
+    return "%s, %s, %s" % (p["kind"], p["bright"], p["tone"])
+
+
+def light_lines(g, name, a, b, aq_at, clearing):
+    """Hour-by-hour light for a stretch, merged into plain ranges."""
+    runs = []
+    for k in keys_between(a, b):
+        s = max(k.astimezone(TZ), a); e = min(k.astimezone(TZ) + timedelta(hours=1), b)
+        if e <= s: continue
+        try:
+            m = window_metrics(g, [k])
+        except RuntimeError:
+            continue
+        p = light_profile(m, sun_pos(s + (e - s) / 2)[0], aq_at(k), clearing)
+        lab = light_label(p)
+        if runs and runs[-1][2] == lab:
+            runs[-1][1] = e
+        else:
+            runs.append([s, e, lab])
+    return ["   %s  %s" % (rng(s, e), lab) for s, e, lab in runs]
+
+
+def horizon_words(pl, per, direction):
+    if pl is None:
+        return None
+    state = "clear" if pl < 20 else "partly blocked" if pl < 50 else "BLOCKED"
+    detail = "/".join("%d" % per[k] for k in sorted(per))
+    return "Horizon toward the sun (%s): %s (low cloud %s%% at %s km)" % (
+        direction, state, detail, "/".join(str(k) for k in sorted(per)))
+
+
+def place_types(direction, p, color, pl, m, fogwatch, frost):
+    out = []
+    open_view = color >= 40 and not (pl is not None and pl >= 50)
+    calm = m["wind"] <= 3 and (m["gust"] or 0) <= 6
+    if open_view:
+        out.append("open overlook or hilltop with a clear view toward the %s" % direction)
+        if calm:
+            out.append("pond, reservoir or river bend with a clear view toward the %s (mirror reflections)" % direction)
+        elif m["wind"] <= 6:
+            out.append("open water with a clear view toward the %s (soft ripples, broken reflections)" % direction)
+    if fogwatch:
+        out.append("low meadows, river corridors and pond edges where fog pools; woods for layered trunks")
+    if frost:
+        out.append("open fields and meadows (frost forms in open ground)")
+    if p["soft"] and not p["fog"]:
+        out.append("woods interior, hemlock and pine groves, streams (even light)")
+    if p["hard_sun"] and not open_view:
+        out.append("open ridgelines, fields and stone walls with low side light")
+    if not out:
+        out.append("woods or open ground: no standout choice")
+    return out[:3]
+
+
+# ---------- pressure ----------
+def pressure_section(extras, events):
+    pm = extras.get("pmsl") if extras else None
+    if not pm:
+        return []
+    k0 = hour_keys(events[0][1], 1)[0]
+    k1 = hour_keys(events[-1][1], 1)[0]
+    series = [(k, pm[k]) for k in sorted(pm) if k0 - timedelta(hours=12) <= k <= k1 + timedelta(hours=6)]
+    if len(series) < 6 or k0 not in pm:
+        return []
+    p0 = pm[k0]
+    tr = p0 - pm.get(k0 - timedelta(hours=6), p0)
+    fut = pm.get(k1 + timedelta(hours=6), pm.get(k1, p0)) - pm.get(k1, p0)
+    level = "high" if p0 >= 1020 else "low" if p0 <= 1009 else "middling"
+    trend = ("rising fast" if tr >= 3 else "rising" if tr >= 1.5 else "falling fast" if tr <= -3
+             else "falling" if tr <= -1.5 else "steady")
+    pmin = min(series, key=lambda x: x[1]); pmax = max(series, key=lambda x: x[1])
+    interior_min = series[2][0] < pmin[0] < series[-3][0]
+    interior_max = series[2][0] < pmax[0] < series[-3][0]
+    L = ["%d hPa, %s (%+.1f hPa in 6 h), %s pressure" % (round(p0), trend, tr, level)]
+    if interior_min:
+        L.append("Pressure bottoms out near %s then rises: a low or front passes, clearing follows."
+                 % pmin[0].astimezone(TZ).strftime("%a %I %p").replace(" 0", " "))
+    elif interior_max:
+        L.append("Pressure peaks near %s then falls: a high slides past, change coming after."
+                 % pmax[0].astimezone(TZ).strftime("%a %I %p").replace(" 0", " "))
+    if trend.startswith("falling") and level != "low":
+        L.append("What it means: high pressure giving way. High cloud thickens from the west first "
+                 "(can make a vivid sunset or sunrise), then lower cloud, haze and rain arrive; winds back "
+                 "S/E; light turns hazy then gray.")
+    elif trend.startswith("falling"):
+        L.append("What it means: deepening low. Thick low cloud, rain and wind likely; gloomy, little direct sun.")
+    elif trend.startswith("rising") and level != "high":
+        L.append("What it means: low pulling away. Clearing from the west with fast-changing skies, breaks "
+                 "and shafts of light; air turns clean and dry; gusty NW wind first, then calming. Often the "
+                 "best light of the week, with low-cloud scraps lingering.")
+    elif trend.startswith("rising"):
+        L.append("What it means: ridge building. Calm, clearing and stable; cold nights bring frost or valley "
+                 "fog; haze can get trapped under the high.")
+    elif level == "high":
+        L.append("What it means: stable high. Little change, light winds: either cloud-free with cold nights "
+                 "(frost, valley fog) or stuck under low gray cloud and haze. Color depends on moisture, usually modest.")
+    elif level == "low":
+        L.append("What it means: weak low, unsettled. Showers, quickly changing light, dramatic breaks possible.")
+    else:
+        L.append("What it means: no strong pattern. Local effects (fog, frost, small cloud) decide the day.")
+    d = extras.get("w850", {}).get(k0)
+    if d is not None:
+        if d >= 285 or d < 20: L.append("Air mass: cold dry air from the N/NW: clear and crisp.")
+        elif d < 170: L.append("Air mass: air off the ocean: damp, low cloud and mist risk.")
+        else: L.append("Air mass: milder moist air from the S/W: more cloud, rain if a front is near.")
+    return L
+
+
+def crossed_winds(g, extras, key):
+    """Watts' crossed-winds rule: upper wind vs surface wind -> change signal or None."""
+    if not extras or key not in g.wd:
+        return None
+    sfc = g.wd[key] if g.ws.get(key, 0) >= 6 else extras["w850"].get(key)
+    up = extras["w300"].get(key)
+    if sfc is None or up is None:
+        return None
+    diff = (up - sfc) % 360
+    if 45 <= diff <= 150:
+        return ("CHANGE SIGNAL (worsening): upper wind is %d deg clockwise of the surface wind. The "
+                "crossed-winds rule says a front or thicker cloud may arrive, maybe earlier than "
+                "forecast. Watch for cirrus thickening." % diff)
+    if 210 <= diff <= 315:
+        return ("CHANGE SIGNAL (improving): upper wind is %d deg counter-clockwise of the surface "
+                "wind. The crossed-winds rule says clearing is more likely than worsening." % (360 - diff))
+    return None
+
+
+# ---------- observations + discussion ----------
+def obs_lines(obs, now):
+    if not obs:
+        return []
+    age = int((now - obs["time"]).total_seconds() // 60)
+    bits = ["%dF" % round(obs["temp"])]
+    if obs["dew"] is not None: bits.append("dewpoint %d" % round(obs["dew"]))
+    if obs["wind"] is not None:
+        w = "wind %d mph" % round(obs["wind"])
+        if obs["wdir"] is not None: w += " from %s" % compass(obs["wdir"])
+        if obs["gust"]: w += ", gusts %d" % round(obs["gust"])
+        bits.append(w)
+    if obs["vis"] is not None: bits.append("vis %.1f mi" % obs["vis"])
+    if obs["clouds"]: bits.append("clouds " + ", ".join(obs["clouds"]))
+    if obs["press"] is not None: bits.append("%d hPa" % round(obs["press"]))
+    head = "%s at %s%s" % (obs["station"], clock_p(obs["time"]), "" if age < 90 else " (%d min old)" % age)
+    L = [head + ": " + ", ".join(bits)]
+    if obs["text"]: L.append(obs["text"])
+    return L
+
+
+AFD_KEYS = re.compile(r"cloud|sky|clear|fog|frost|drizzle|rain|shower|snow|sunshine|sunrise|sunset|stratus|"
+                      r"mist|haze|visib|ceiling|overcast|clearing|cirrus", re.I)
+
+
+def afd_excerpt(afd, limit=1800):
+    """Verbatim paragraphs from the discussion that mention sky, fog, rain etc. No rewriting."""
+    if not afd or not afd.get("text"):
+        return []
+    text = afd["text"].replace("\r", "")
+    text = re.sub(r"^\s*(&&|\$\$)\s*$", "", text, flags=re.M)
+    sec = re.search(r"\.(?:SHORT TERM|NEAR TERM)[^\n]*\n(.*?)(?=\n\.[A-Z][A-Z /]+(?:\.\.\.|/)|\Z)", text, re.S)
+    km = re.search(r"KEY MESSAGES[^\n]*\n(.*?)(?=\n\.[A-Z][A-Z /]+(?:\.\.\.|/)|\Z)", text, re.S)
+    body = "\n\n".join(x.group(1) for x in (km, sec) if x) or text
+    paras = [re.sub(r"\s*\n\s*", " ", p).strip() for p in re.split(r"\n\s*\n", body)]
+    keep, used = [], 0
+    for p in paras:
+        if len(p) < 40 or not AFD_KEYS.search(p):
+            continue
+        if used + len(p) > limit:
+            break
+        keep.append(p); used += len(p)
+    if not keep:
+        return []
+    issued = afd.get("issued", "")
+    try:
+        issued = datetime.fromisoformat(issued).astimezone(TZ).strftime("%a %I:%M %p").replace(" 0", " ")
+    except Exception:
+        pass
+    return ["NWS Boston/Norton forecast discussion (issued %s), verbatim:" % issued] + keep
+
+
+# ---------- build ----------
+def category_block(g, m, name, a, b, keys, aq, include_ground=True, keys0=None):
+    L = ["  Clouds: " + cloud_words(m),
+         "  Wind: " + wind_words(m),
+         "  Temp: " + temp_words(m),
+         "  Rain: " + rain_words(g, m, keys, a, b),
+         "  Atmosphere: " + atmosphere_words(m, aq)]
+    if include_ground:
+        L.append("  Ground: " + ground_words(g, m, keys0 or keys[0]))
+    return L
+
+
+def build(grid_json, layers, now, events, extras=None, path=None, aq=None, obs=None, afd=None, sample=None):
+    extras, path, aq = extras or {}, path or {}, aq or {}
+    g = Grid(grid_json, layers)
+    def aq_at(k): return aq.get(k)
+    full, verdicts, watch_short = [], [], []
+    scored, mets, clearing = [], [], None
+    marks_all = []
+
+    for name, when in events:
+        az = sun_pos(when)[1]
+        d = compass(az)
+        ek = hour_keys(when, 1)[0]
+        if name == "sunrise":
+            ma, mb = when - timedelta(minutes=35), when + timedelta(minutes=20)
+            pa, pb = when + timedelta(minutes=20), when + timedelta(hours=3)
+            plabel = "AFTER SUNRISE"
+        else:
+            ma, mb = when - timedelta(minutes=30), when + timedelta(minutes=35)
+            pa, pb = when - timedelta(hours=3), when - timedelta(minutes=30)
+            plabel = "BEFORE SUNSET"
+        mk, pk = keys_between(ma, mb), keys_between(pa, pb)
+        mm, pm_ = window_metrics(g, mk), window_metrics(g, pk)
+        mets += [mm, pm_]
+
+        pl, per = path_low(path, name, hour_keys(when - timedelta(hours=1), 3))
+        eff = None if mm["low"] is None else (mm["low"] if pl is None else 0.35 * mm["low"] + 0.65 * pl)
+        pchg = None
+        pmsl = extras.get("pmsl") or {}
+        if ek in pmsl and ek - timedelta(hours=6) in pmsl:
+            pchg = pmsl[ek] - pmsl[ek - timedelta(hours=6)]
+        prior12 = [mk[0] - timedelta(hours=i) for i in range(1, 13)]
+        rain12 = sum(g.qpf[k] for k in prior12 if k in g.qpf)
+        is_clearing = rain12 >= 1.0 and mm["pop"] <= 30 and (pchg is None or pchg >= 1.0)
+        if is_clearing and not clearing:
+            clearing = (name, when, rain12, pchg)
+        air = air_factor(mm, is_clearing or (pchg is not None and pchg >= 2))
+        color, drama = color_score(mm, eff, air)
+        scored.append((name, color))
+
+        ground_wet = rain12 >= 1.0
+        pm_prof = light_profile(pm_, sun_pos(pa + (pb - pa) / 2)[0], aq_at(ek), is_clearing, ground_wet)
+        mo_prof = light_profile(mm, 2.0, aq_at(ek), is_clearing, ground_wet)
+
+        # headline verdicts
+        stretch = "%s: %s, %s; wind %d mph; %s; %dF (feels %d)" % (
+            plabel.lower(), pm_prof["kind"].lower(), pm_prof["bright"], round(pm_["wind"]),
+            "dry" if precip_info(pm_) is None or pm_["pop"] < 40
+            else "%s %s" % (precip_info(pm_)["intensity"], precip_info(pm_)["kind"]),
+            round(pm_["temp_avg"]), round(pm_["app_avg"]))
+        moment = "moment: color %d (%s)" % (color, color_words(color).split(":")[0])
+        head = "%s %s %s" % (name.upper(), day_word(when, now), clock(when))
+        verdicts.append("%s | %s | %s" % (head, moment, stretch) if name == "sunrise"
+                        else "%s | %s | %s" % (head, stretch, moment))
+
+        # full block
+        full += ["", "%s %s, %s %d" % (name.upper(), day_word(when, now), when.strftime("%a %b"), when.day)]
+        full.append(" %s MOMENT (%s)" % (name.upper(), rng(ma, mb)))
+        full.append("  Sky color: %d/100, %s" % (color, color_words(color)))
+        hz = horizon_words(pl, per, d)
+        if hz: full.append("  " + hz)
+        tone = ("blue to pink glow, then deep orange-red at the horizon" if name == "sunrise"
+                else "orange-red, then pink and violet afterglow, then blue")
+        if color < 20: tone = "little color: gray to dull pink glow at best"
+        full.append("  Light: %s; %s; %s. Tone: %s." % (mo_prof["kind"], mo_prof["hard"], mo_prof["bright"], tone))
+        if mo_prof["special"]: full.append("  Also: " + "; ".join(mo_prof["special"]))
+        full += category_block(g, mm, name, ma, mb, mk, aq_at(ek), include_ground=False)
+        full.append(" %s (%s)" % (plabel, rng(pa, pb)))
+        full.append("  Light: %s; %s; ambient %s. Tone: %s." % (pm_prof["kind"], pm_prof["hard"],
+                                                               pm_prof["bright"], pm_prof["tone"]))
+        full += light_lines(g, name, pa, pb, aq_at, is_clearing)
+        if pm_prof["special"]: full.append("  Also: " + "; ".join(pm_prof["special"]))
+        full.append("  In the woods: " + pm_prof["woods"])
+        full += category_block(g, pm_, name, pa, pb, pk, aq_at(ek), keys0=pk[0])
+        fogish = pm_["fog"] or mm["fog"] or (mm["vis_min"] is not None and mm["vis_min"] < 1)
+        places = place_types(d, pm_prof, color, pl, mm,
+                             fogish, mm["temp_min"] is not None and mm["temp_min"] <= 32)
+        full.append(" Places: " + "; ".join(places))
+        marks_all.append((name, when, sun_marks(name, when.date()), az))
+
+    # watches
+    watches = []
+    fog = 0
+    sunrise = next(((n, w) for n, w in events if n == "sunrise"), None)
+    if sunrise:
+        rise = sunrise[1]
+        fog_keys = hour_keys(rise - timedelta(hours=2), 4)
+        mf = window_metrics(g, fog_keys)
+        prior = [fog_keys[0] - timedelta(hours=i) for i in range(1, 25)]
+        rain24 = sum(g.qpf[k] for k in prior if k in g.qpf) + mf["qpf"]
+        fogs = fog_scores(mf, rain24)
+        fog_type, fog = max(fogs.items(), key=lambda kv: kv[1])
+        frost = frost_score(mf)
+        if fog >= 25:
+            level = "high" if fog >= 55 else "moderate" if fog >= 35 else "low"
+            kind = "valley/radiation" if fog_type == "radiation" else "rain/woods"
+            watches.append("FOG WATCH (%s, %d): %s fog near %s sunrise. Gap %.1fF, wind %.0f mph."
+                           % (level, fog, kind, day_word(rise, now), mf["gap"], mf["wind"]))
+        if frost >= 25:
+            watches.append("FROST WATCH (%d): low %.0fF, clear and calm." % (frost, mf["temp_min"]))
+    if clearing:
+        n, w, r12, pc = clearing
+        watches.append("CLEARING STORM before %s %s: %.2f in of rain just ended%s. Clearing skies and clean "
+                       "air often give the best light, with clouds changing fast."
+                       % (n, day_word(w, now), r12 / 25.4,
+                          "" if pc is None else ", pressure rising %.1f hPa in 6 h" % pc))
+    cw = crossed_winds(g, extras, hour_keys(events[0][1], 1)[0])
+    if cw: watches.append(cw)
+    wind = max(m["wind"] for m in mets)
+    if wind >= 15: watches.append("WINDY: %.0f mph." % wind)
+    if any(m["snow"] for m in mets): watches.append("SNOW in the forecast.")
+    if any(m["thunder"] >= 30 for m in mets): watches.append("THUNDER chance 30%+ in the window.")
+    if watches:
+        full += ["", "WATCHES"] + [" " + w for w in watches]
+
+    psec = pressure_section(extras, events)
+    if psec:
+        full += ["", "PRESSURE AND PATTERN"] + [" " + x for x in psec]
+    ol = obs_lines(obs, now)
+    if ol:
+        full += ["", "RIGHT NOW (observed)"] + [" " + x for x in ol]
+    ax = afd_excerpt(afd)
+    if ax:
+        full += ["", "FORECAST DISCUSSION"] + [" " + x for x in ax]
+
+    full += ["", "TIMES"]
+    for name, when, mk_, az in marks_all:
+        e = sun_pos(when + timedelta(minutes=30))[0] if name == "sunrise" else sun_pos(when - timedelta(minutes=30))[0]
+        if name == "sunrise":
+            full.append(" Sunrise %s %s (sun toward %s, %d deg azimuth)" % (day_word(when, now), clock(when), compass(az), round(az)))
+            if mk_["blue"] and mk_["glow"]: full.append("  Blue hour %s-%s (sun below the horizon)" % (clock(mk_["blue"]), clock(mk_["glow"])))
+            if mk_["glow"]: full.append("  Pre-sunrise glow %s-%s" % (clock(mk_["glow"]), clock(when)))
+            if mk_["golden_end"]: full.append("  Golden light until %s" % clock(mk_["golden_end"]))
+            if mk_["clear"]: full.append("  Sun clears trees and hills ~%s" % clock(mk_["clear"]))
+        else:
+            full.append(" Sunset %s %s (sun toward %s, %d deg azimuth)" % (day_word(when, now), clock(when), compass(az), round(az)))
+            if mk_["clear"]: full.append("  Sun sinks to tree and hill height ~%s" % clock(mk_["clear"]))
+            if mk_["golden"]: full.append("  Golden light from %s" % clock(mk_["golden"]))
+            if mk_["after_end"]: full.append("  Afterglow %s-%s (color often peaks 10-20 min after sunset)" % (clock(when), clock(mk_["after_end"])))
+            if mk_["after_end"] and mk_["blue_end"]: full.append("  Blue hour %s-%s" % (clock(mk_["after_end"]), clock(mk_["blue_end"])))
+
+    have = lambda ok: "ok" if ok else "MISSING"
+    data = ("Data: NWS ok, cloud layers %s, horizon check %s, pressure/upper wind %s, aerosols %s, "
+            "live obs %s, discussion %s" % (have(layers), have(path), have(extras), have(aq),
+                                            have(obs), have(afd)))
+    full += ["", data]
+
+    head_lines = []
+    if sample: head_lines.append("*** SAMPLE DATA (%s): NOT A REAL FORECAST ***" % sample)
+    head_lines.append("PHOTO CONDITIONS - %s" % now.strftime("%a %b %d, %I:%M %p").replace(" 0", " "))
+    verdict_block = ["", "VERDICTS"] + [" " + v for v in verdicts]
+    out = "\n".join(head_lines + verdict_block + full)
+    short = "\n".join(head_lines + [""] + verdicts + ([""] + watches if watches else [])
+                      + ["", "Full report: GitHub > Actions > latest run > Summary"])
+
+    headline = max([s for _, s in scored] + [fog])
+    summary = " ".join("%s%d" % ("sr" if n == "sunrise" else "ss", s) for n, s in scored) + " fog%d" % fog
+    return out, short, headline, summary, scored[0][1], events[0][1].date(), fog
+
+
+# ---------- sample data (offline test only) ----------
+SAMPLES = {   # temp C, dew C, wind km/h, total sky %, pop %, rain mm/h evening, vis m, fog text, low/mid/high %
+    "clear":    (3.0, -1.0, 8, 5, 0, 0.0, 16000, None, (0, 0, 5)),
+    "colorful": (5.0, 1.0, 10, 55, 5, 0.0, 16000, None, (10, 20, 60)),
+    "blocked":  (6.0, 2.0, 10, 90, 10, 0.0, 16000, None, (90, 30, 20)),
+    "wet":      (7.0, 6.5, 8, 100, 60, 1.0, 3000, None, (95, 80, 30)),
+    "fog":      (4.5, 4.0, 5, 100, 20, 1.0, 400, "fog", (100, 50, 20)),
+    "marginal": (3.0, 1.0, 8, 4, 0, 0.0, 14500, None, (0, 0, 4)),
+    "nolayers": (3.0, 1.0, 8, 45, 0, 0.0, 14500, None, None),
+    "horizon":  (5.0, 1.0, 10, 55, 5, 0.0, 16000, None, (10, 20, 60)),
+    "clearing": (4.0, 0.0, 10, 40, 10, 1.0, 16000, None, (10, 30, 50)),
+    "crossed":  (5.0, 1.0, 10, 55, 5, 0.0, 16000, None, (10, 20, 60)),
+    "hazy":     (5.0, 3.0, 8, 70, 5, 0.0, 16000, None, (5, 10, 80)),
+    "stormy":   (9.0, 8.0, 32, 100, 90, 4.0, 5000, "rain", (90, 90, 60)),
+    "calm":     (-1.0, -3.0, 3, 20, 0, 0.0, 16000, None, (0, 5, 10)),
+}
+SAMPLE_X = {"horizon": {"path_low": 85}, "clearing": {"pslope": 0.5},
+            "crossed": {"wd": 120, "up": 220},
+            "stormy": {"pslope": -0.7, "gust": 55}, "hazy": {"pslope": -0.4},
+            "calm": {"pslope": 0.1, "p0": 1028}}
+
+
+def sample_data(now, kind, events):
+    tc, dc, wk, sk, pp, rain, vis, fog, lay = SAMPLES[kind]
+    x = SAMPLE_X.get(kind, {})
+    start = datetime(now.year, now.month, now.day, tzinfo=TZ).astimezone(UTC) - timedelta(hours=30)
+    hrs = [start + timedelta(hours=i) for i in range(130)]
+    def series(fn):
+        return {"values": [{"validTime": h.strftime("%Y-%m-%dT%H:%M:%S+00:00") + "/PT1H",
+                            "value": fn(h)} for h in hrs]}
+    wxv = ([{"weather": fog, "intensity": "moderate" if kind == "stormy" else None, "coverage": "likely"}]
+           if fog else None)
+    grid = {"temperature": series(lambda d: tc), "dewpoint": series(lambda d: dc),
+            "apparentTemperature": series(lambda d: tc - (3 if wk > 20 else 0)),
+            "windSpeed": series(lambda d: wk), "windGust": series(lambda d: x.get("gust", wk * 1.4)),
+            "windDirection": series(lambda d: x.get("wd", 270)),
+            "skyCover": series(lambda d: sk),
+            "probabilityOfPrecipitation": series(lambda d: pp),
+            "probabilityOfThunder": series(lambda d: 10),
+            "quantitativePrecipitation": series(lambda d: rain if d.astimezone(TZ).hour >= 18 else 0.0),
+            "visibility": series(lambda d: vis),
+            "ceilingHeight": series(lambda d: 800 if sk >= 90 else None),
+            "weather": series(lambda d: wxv)}
+    layers = {h: lay for h in hrs} if lay else {}
+    p0 = x.get("p0", 1010)
+    extras = {"pmsl": {h: p0 + x.get("pslope", 0.0) * i for i, h in enumerate(hrs)},
+              "w300": {h: x.get("up", 270) for h in hrs}, "w850": {h: x.get("wd", 270) for h in hrs}}
+    pl = x.get("path_low", lay[0] if lay else 0)
+    path = {n: {km: {h: pl for h in hrs} for km in PATH_W} for n, _ in events}
+    aq = {h: (0.12, 6.0) for h in hrs}
+    obs = {"station": "KOWD", "time": now - timedelta(minutes=9), "temp": 38.0, "dew": 33.0, "wind": 4.0,
+           "wdir": 270, "gust": None, "vis": 10.0, "press": 1016.0, "clouds": ["FEW 25000 ft"],
+           "text": "Mostly Clear"}
+    afd = {"issued": now.astimezone(UTC).isoformat(),
+           "text": (".SYNOPSIS...\nHigh pressure builds in.\n\n.SHORT TERM /TONIGHT THROUGH MONDAY/...\n"
+                    "Clear skies tonight with light winds will allow for radiational cooling. Some patchy "
+                    "valley fog is possible toward daybreak near the Connecticut River.\n\n"
+                    "Temperatures bottom out in the 20s inland. Nothing else of note here.\n\n"
+                    "Increasing high clouds Monday afternoon ahead of the next system, with sunshine early.\n&&\n\n"
+                    ".LONG TERM /MONDAY NIGHT THROUGH SATURDAY/...\nRain arrives Tuesday.\n")}
+    return grid, layers, extras, path, aq, obs, afd
+
+
+def append_log(path, row):
+    header = ["date", "predicted", "score", "actual", "color_1to5", "fog_yn"]
+    rows = []
+    if os.path.exists(path):
+        with open(path, newline="") as fh:
+            rows = list(csv.reader(fh))
+    if not rows:
+        rows = [header]
+    elif len(rows[0]) < len(header):                       # upgrade an older 4-column log
+        rows = [header] + [r + [""] * (len(header) - len(r)) for r in rows[1:]]
+    rows.append(row)
+    with open(path, "w", newline="") as fh:
+        csv.writer(fh).writerows(rows)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--sample", choices=sorted(SAMPLES), help="offline test scenario")
+    ap.add_argument("--now", help='pretend local time, "YYYY-MM-DD HH:MM" (testing)')
+    ap.add_argument("--ntfy"); ap.add_argument("--log")
+    ap.add_argument("--min-score", type=int, default=0,
+                    help="only push to ntfy if the headline score is at least this")
+    ap.add_argument("--date", help="both events on this local date YYYY-MM-DD")
+    a = ap.parse_args()
+
+    now = datetime.strptime(a.now, "%Y-%m-%d %H:%M").replace(tzinfo=TZ) if a.now else datetime.now(TZ)
+    date = datetime.strptime(a.date, "%Y-%m-%d").date() if a.date else None
+    events = pick_events(now, date)
+    if a.sample:
+        grid, layers, extras, path, aq, obs, afd = sample_data(now, a.sample, events)
+    else:
+        grid, layers = fetch_grid(), fetch_layers()
+        extras, path = fetch_extras(), fetch_path(path_points(events))
+        aq, obs, afd = fetch_aq(), fetch_obs(), fetch_afd()
+    full, short, headline, summary, first_score, first_date, fog = build(
+        grid, layers, now, events, extras, path, aq, obs, afd, a.sample)
+    print(full)
+
+    if a.ntfy and headline >= a.min_score:
+        body = short.encode("utf-8")
+        if len(body) > 3900:                                # ntfy messages are capped near 4 KB
+            body = body[:3900].rsplit(b"\n", 1)[0] + b"\n(trimmed)"
+        urllib.request.urlopen(urllib.request.Request(
+            "https://ntfy.sh/" + a.ntfy, data=body,
+            headers={"Title": "Photo conditions"}), timeout=30)
+    if a.log and not a.sample:
+        append_log(a.log, [first_date.isoformat(), summary, first_score, "", "", ""])
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as e:
+        print("forecast failed: %s" % e, file=sys.stderr)
+        sys.exit(1)
