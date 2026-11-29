@@ -1,41 +1,37 @@
-PHOTO CONDITIONS - Sat Nov 28, 9:40 PM
+PHOTO CONDITIONS - Sun Nov 29, 9:56 AM
 
-SUNRISE tomorrow, Sun Nov 29
-Sky color: 35/100, faint color, mostly pale
-Sky in shot: EXCLUDE most of the sky. Plain empty sky. Shoot warm side light on hillsides, trunks and stone walls; 80-400 compression on lit tree edges. Keep only a thin strip of glowing horizon.
-Go: Cedar Hill, Rocky Woods (Medfield). Alt: King Philip's Overlook (Sherborn)
-Times:
- Blue hour 6:08-6:32 (sun still below the horizon)
- Pre-sunrise glow 6:32-6:51
- SUNRISE 6:51, golden light until 7:35, sun clears trees/hills ~8:17
-Horizon toward the sun (ESE): clear (low cloud 0/0/0% at 25/75/150 km)
-Cloud low/mid/high: 0/6/0%. Air: humid, colors muted (RH 89%)
-Light after sunrise:
- 6:51-9:00 AM  Direct sun, clear sky, low and warm -> open ground and ridgelines; woods get harsh dapples
- 9:00-9:51 AM  Direct sun, clear sky -> open ground and ridgelines; woods get harsh dapples
-Wind 5 mph (fine for a tripod), 37F, dry
-
-SUNSET tomorrow, Sun Nov 29
-Sky color: 88/100, EPIC odds: strong color likely
-Sky in shot: INCLUDE the sky. Give it half the frame or more, from an open spot with a clear view WSW. 16-35, tripod, bracket exposures, and keep shooting through the afterglow.
+SUNSET today, Sun Nov 29
+Sky color: 63/100, good color likely
+Sky in shot: INCLUDE some sky. Give it a third of the frame and watch whether the clouds light up. If it fizzles, turn around for warm light on hillsides and tree trunks.
 Go: Noon Hill summit (Medfield). Alt: Moose Hill bluff (Sharon)
 Times:
  Sun sinks to tree/hill height ~2:50, golden light from 3:32
  SUNSET 4:16 (sun drops behind the horizon)
  Afterglow 4:16-4:35: color often peaks 10-20 min after sunset
  Blue hour 4:35-4:58
-Horizon toward the sun (WSW): clear (low cloud 0/0/0% at 25/75/150 km)
-Cloud low/mid/high: 0/21/57%. Air: average (RH 60%)
+Horizon toward the sun (WSW): clear (low cloud 0/0/4% at 25/75/150 km)
+Cloud low/mid/high: 0/8/85%. Air: average (RH 63%)
+Pattern: moderate pressure; milder moist air from the S/W: more cloud, rain if a front is near
 Light before sunset:
  1:16-2:00 PM  Direct sun, clear sky -> open ground and ridgelines; woods get harsh dapples
  2:00-3:00 PM  Direct sun, clear sky, low and warm -> open ground and ridgelines; woods get harsh dapples
- 3:00-4:00 PM  Mostly sunny, a few clouds: strong direct light, low and warm -> open ground
- 4:00-4:16 PM  Thin high cloud: hazy filtered sun, soft shadows, low and warm -> woods or open
-Wind 3 mph (fine for a tripod), 51F, dry
-Afternoon check: look WSW about 90 min before sunset. A low cloud bank on the horizon means skip it.
+ 3:00-4:16 PM  Thin high cloud: hazy filtered sun, soft shadows, low and warm -> woods or open
+Wind 3 mph (fine for a tripod), 52F, dry
+Afternoon check: look WSW about 90 min before sunset. A low cloud bank on the horizon means skip it. Then check live satellite (Windy app, Satellite layer): is the cloud edge clearing toward you? Chase openings up to an hour away.
 
-FOG WATCH (moderate, 50): valley/radiation fog near tomorrow sunrise. Gap 3.0F, wind 5 mph. Try Rocky Narrows river trail (Sherborn)
-
-Recheck: 10 p.m. METAR (KBOS/KPVD), 4:30 a.m. gap + wind
+SUNRISE tomorrow, Mon Nov 30
+Sky color: 7/100, little or no color expected
+Sky in shot: EXCLUDE the sky. Rain likely: gray sky and wet light. Stay under tree cover and protect the gear.
+Go: Rocky Narrows hemlocks (Sherborn). Alt: Chase Woodlands (Dover)
+Times:
+ Blue hour 6:09-6:33 (sun still below the horizon)
+ Pre-sunrise glow 6:33-6:52
+ SUNRISE 6:52, golden light until 7:36, sun clears trees/hills ~8:18
+Horizon toward the sun (ESE): BLOCKED (low cloud 62/67/32% at 25/75/150 km)
+Cloud low/mid/high: 46/100/100%. Air: humid, colors muted (RH 98%)
+Pattern: moderate pressure; milder moist air from the S/W: more cloud, rain if a front is near
+Light after sunrise:
+ 6:52-9:52 AM  Rain likely: dull, wet light -> under tree cover
+Wind 10 mph (fine for a tripod), 48F, rain likely (100%), vis 1.4 mi
 
 Data: NWS ok, cloud layers ok, horizon check ok, pressure/upper wind ok
