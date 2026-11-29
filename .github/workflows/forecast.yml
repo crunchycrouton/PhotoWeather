@@ -4,8 +4,13 @@ on:
   schedule:
     # GitHub cron is UTC only. Each time is listed for both EST and EDT;
     # the guard step below keeps only the run that lands on the right local hour.
-    - cron: "0 23,0 * * *"    # 7 p.m. Eastern (EDT, EST)
-    - cron: "30 8,9 * * *"    # 4:30 a.m. Eastern (EDT, EST)
+    - cron: "0 23,0 * * *"      # 7 p.m. Eastern (EDT, EST)
+    - cron: "30 8,9 * * *"      # 4:30 a.m. Eastern
+    - cron: "0 12,13 * * *"     # 8 a.m. Eastern refresh
+    - cron: "0 15,16 * * *"     # 11 a.m. Eastern refresh
+    - cron: "0 18,19 * * *"     # 2 p.m. Eastern refresh
+    - cron: "0 21,22 * * *"     # 5 p.m. Eastern refresh
+    - cron: "0 2,3 * * *"       # 10 p.m. Eastern refresh
   workflow_dispatch:           # manual run from the Actions tab
 
 permissions:
@@ -31,9 +36,10 @@ jobs:
         id: mode
         run: |
           H=$(TZ=America/New_York date +%H)
-          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then MODE=evening
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then MODE=refresh
           elif [ "$H" = "19" ]; then MODE=evening
           elif [ "$H" = "04" ]; then MODE=morning
+          elif [ "$H" = "08" ] || [ "$H" = "11" ] || [ "$H" = "14" ] || [ "$H" = "17" ] || [ "$H" = "22" ]; then MODE=refresh
           else MODE=skip
           fi
           echo "Local hour $H -> $MODE"
@@ -64,6 +70,15 @@ jobs:
             --ntfy "$NTFY_TOPIC" --min-score 60 \
             --html site/index.html --click "$PAGE_URL" | tee /tmp/morning.txt
           { echo '```'; cat /tmp/morning.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Daytime refresh (page only, no push, no log)
+        if: steps.mode.outputs.mode == 'refresh'
+        env:
+          NWS_CONTACT: ${{ secrets.NWS_CONTACT }}
+        shell: bash
+        run: |
+          python forecast.py --html site/index.html | tee /tmp/refresh.txt
+          { echo '```'; cat /tmp/refresh.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Commit log
         if: steps.mode.outputs.mode == 'evening'
