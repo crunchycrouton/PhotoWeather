@@ -10,11 +10,16 @@ on:
 
 permissions:
   contents: write              # lets the evening run commit log.csv
+  pages: write                 # publish the web page
+  id-token: write              # needed by the Pages deploy step
 
 jobs:
   forecast:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
 
@@ -33,15 +38,18 @@ jobs:
           fi
           echo "Local hour $H -> $MODE"
           echo "mode=$MODE" >> "$GITHUB_OUTPUT"
+          echo "page=https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/" >> "$GITHUB_OUTPUT"
 
       - name: Evening forecast for tomorrow
         if: steps.mode.outputs.mode == 'evening'
         env:
           NWS_CONTACT: ${{ secrets.NWS_CONTACT }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          PAGE_URL: ${{ steps.mode.outputs.page }}
         shell: bash
         run: |
-          python forecast.py --ntfy "$NTFY_TOPIC" --log log.csv | tee latest.txt
+          python forecast.py --ntfy "$NTFY_TOPIC" --log log.csv \
+            --html site/index.html --click "$PAGE_URL" | tee latest.txt
           { echo '```'; cat latest.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Morning recheck (only pushes if score is 60+)
@@ -49,10 +57,12 @@ jobs:
         env:
           NWS_CONTACT: ${{ secrets.NWS_CONTACT }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          PAGE_URL: ${{ steps.mode.outputs.page }}
         shell: bash
         run: |
           python forecast.py --date "$(TZ=America/New_York date +%F)" \
-            --ntfy "$NTFY_TOPIC" --min-score 60 | tee /tmp/morning.txt
+            --ntfy "$NTFY_TOPIC" --min-score 60 \
+            --html site/index.html --click "$PAGE_URL" | tee /tmp/morning.txt
           { echo '```'; cat /tmp/morning.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Commit log
@@ -63,3 +73,14 @@ jobs:
           git add log.csv latest.txt
           git diff --cached --quiet || git commit -m "Log forecast for $(date -u +%F)"
           git push
+
+      - name: Upload web page
+        if: steps.mode.outputs.mode != 'skip'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Publish web page
+        id: deployment
+        if: steps.mode.outputs.mode != 'skip'
+        uses: actions/deploy-pages@v4
