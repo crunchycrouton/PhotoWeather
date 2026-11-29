@@ -1,6 +1,7 @@
-date,predicted,score,actual
-2026-11-28,rain_fog,75,
-2026-11-29,radiation_fog,71,
-2026-11-29,sr70 ss94 fog47,70,
-2026-11-28,ss80 sr54 fog50,80,
-2026-11-29,sr54 ss95 fog50,54,
+date,predicted,score,actual,color_1to5,fog_yn
+2026-11-28,rain_fog,75,,,
+2026-11-29,radiation_fog,71,,,
+2026-11-29,sr70 ss94 fog47,70,,,
+2026-11-28,ss80 sr54 fog50,80,,,
+2026-11-29,sr54 ss95 fog50,54,,,
+2026-11-29,sr35 ss88 fog50,35,,,

@@ -1,19 +1,41 @@
-Next shoots - Photo conditions (Sat Nov 28)
+PHOTO CONDITIONS - Sat Nov 28, 9:40 PM
 
-SUNRISE tomorrow 6:51  ***-- 54
-Clear sky: clean light, little color
-Cloud low/mid/high: 0/0/0%
-5 mph wind, 37F, dry
-Go: Cedar Hill, Rocky Woods (Medfield)
-Alt: King Philip's Overlook (Sherborn)
+SUNRISE tomorrow, Sun Nov 29
+Sky color: 35/100, faint color, mostly pale
+Sky in shot: EXCLUDE most of the sky. Plain empty sky. Shoot warm side light on hillsides, trunks and stone walls; 80-400 compression on lit tree edges. Keep only a thin strip of glowing horizon.
+Go: Cedar Hill, Rocky Woods (Medfield). Alt: King Philip's Overlook (Sherborn)
+Times:
+ Blue hour 6:08-6:32 (sun still below the horizon)
+ Pre-sunrise glow 6:32-6:51
+ SUNRISE 6:51, golden light until 7:35, sun clears trees/hills ~8:17
+Horizon toward the sun (ESE): clear (low cloud 0/0/0% at 25/75/150 km)
+Cloud low/mid/high: 0/6/0%. Air: humid, colors muted (RH 89%)
+Light after sunrise:
+ 6:51-9:00 AM  Direct sun, clear sky, low and warm -> open ground and ridgelines; woods get harsh dapples
+ 9:00-9:51 AM  Direct sun, clear sky -> open ground and ridgelines; woods get harsh dapples
+Wind 5 mph (fine for a tripod), 37F, dry
 
-SUNSET tomorrow 4:16  ***** 95
-Open horizon with high/mid cloud: good color odds
-Cloud low/mid/high: 0/21/57%
-3 mph wind, 51F, dry
-Go: Noon Hill summit (Medfield)
-Alt: Moose Hill bluff (Sharon)
+SUNSET tomorrow, Sun Nov 29
+Sky color: 88/100, EPIC odds: strong color likely
+Sky in shot: INCLUDE the sky. Give it half the frame or more, from an open spot with a clear view WSW. 16-35, tripod, bracket exposures, and keep shooting through the afterglow.
+Go: Noon Hill summit (Medfield). Alt: Moose Hill bluff (Sharon)
+Times:
+ Sun sinks to tree/hill height ~2:50, golden light from 3:32
+ SUNSET 4:16 (sun drops behind the horizon)
+ Afterglow 4:16-4:35: color often peaks 10-20 min after sunset
+ Blue hour 4:35-4:58
+Horizon toward the sun (WSW): clear (low cloud 0/0/0% at 25/75/150 km)
+Cloud low/mid/high: 0/21/57%. Air: average (RH 60%)
+Light before sunset:
+ 1:16-2:00 PM  Direct sun, clear sky -> open ground and ridgelines; woods get harsh dapples
+ 2:00-3:00 PM  Direct sun, clear sky, low and warm -> open ground and ridgelines; woods get harsh dapples
+ 3:00-4:00 PM  Mostly sunny, a few clouds: strong direct light, low and warm -> open ground
+ 4:00-4:16 PM  Thin high cloud: hazy filtered sun, soft shadows, low and warm -> woods or open
+Wind 3 mph (fine for a tripod), 51F, dry
+Afternoon check: look WSW about 90 min before sunset. A low cloud bank on the horizon means skip it.
 
 FOG WATCH (moderate, 50): valley/radiation fog near tomorrow sunrise. Gap 3.0F, wind 5 mph. Try Rocky Narrows river trail (Sherborn)
 
 Recheck: 10 p.m. METAR (KBOS/KPVD), 4:30 a.m. gap + wind
+
+Data: NWS ok, cloud layers ok, horizon check ok, pressure/upper wind ok
