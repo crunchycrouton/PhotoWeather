@@ -1,37 +1,83 @@
-PHOTO CONDITIONS - Sun Nov 29, 9:56 AM
+PHOTO CONDITIONS - Sun Nov 29, 12:59 PM
+
+VERDICTS
+ SUNSET today 4:16 | before sunset: hard direct sun, bright; wind 5 mph; dry; 53F (feels 53) | moment: color 58 (some color possible)
+ SUNRISE tomorrow 6:52 | moment: color 5 (little or no color expected) | after sunrise: fog-diffused glow, dark and gloomy; wind 10 mph; moderate rain; 51F (feels 50)
 
 SUNSET today, Sun Nov 29
-Sky color: 63/100, good color likely
-Sky in shot: INCLUDE some sky. Give it a third of the frame and watch whether the clouds light up. If it fizzles, turn around for warm light on hillsides and tree trunks.
-Go: Noon Hill summit (Medfield). Alt: Moose Hill bluff (Sharon)
-Times:
- Sun sinks to tree/hill height ~2:50, golden light from 3:32
- SUNSET 4:16 (sun drops behind the horizon)
- Afterglow 4:16-4:35: color often peaks 10-20 min after sunset
- Blue hour 4:35-4:58
-Horizon toward the sun (WSW): clear (low cloud 0/0/4% at 25/75/150 km)
-Cloud low/mid/high: 0/8/85%. Air: average (RH 63%)
-Pattern: moderate pressure; milder moist air from the S/W: more cloud, rain if a front is near
-Light before sunset:
- 1:16-2:00 PM  Direct sun, clear sky -> open ground and ridgelines; woods get harsh dapples
- 2:00-3:00 PM  Direct sun, clear sky, low and warm -> open ground and ridgelines; woods get harsh dapples
- 3:00-4:16 PM  Thin high cloud: hazy filtered sun, soft shadows, low and warm -> woods or open
-Wind 3 mph (fine for a tripod), 52F, dry
-Afternoon check: look WSW about 90 min before sunset. A low cloud bank on the horizon means skip it. Then check live satellite (Windy app, Satellite layer): is the cloud edge clearing toward you? Chase openings up to an hour away.
+ SUNSET MOMENT (3:46-4:51 PM)
+  Sky color: 58/100, some color possible
+  Horizon toward the sun (WSW): clear (low cloud 0/0/0% at 25/75/150 km)
+  Light: Hazy filtered sun; medium shadows, soft edges; subdued. Tone: orange-red, then pink and violet afterglow, then blue.
+  Also: high cloud may catch color
+  Clouds: high thin veil (cirrostratus-like): white hazy sheet, sun and moon halos possible. Low/mid/high 0/0/87%. Base ~-100 ft. Models disagree: NWS says 47% total, layers imply ~87%
+  Wind: 3 mph, gusts to 8, from SSW. Trees: leaves rustle, light twigs move. Water: light ripples: soft, broken reflections
+  Temp: 53F, feels about the same. Dewpoint 39, spread 14
+  Rain: Dry (chance 0%).
+  Atmosphere: clear air, comfortable (RH 59%), visibility 9.0 mi. Clean air aloft
+ BEFORE SUNSET (1:16-3:46 PM)
+  Light: Hard direct sun; crisp, high-contrast shadows; ambient bright. Tone: warm yellow-gold.
+   1:16-2:00 PM  Hard direct sun, bright, slightly warm
+   2:00-3:00 PM  Hard direct sun, bright, warm yellow-gold
+   3:00-3:46 PM  Hazy filtered sun, moderate, warm yellow-gold
+  In the woods: high-contrast dappled light, bright highlights and dark pockets
+  Clouds: thin streaky high cloud (cirrus). Low/mid/high 0/0/36%. Base ~-100 ft
+  Wind: 5 mph (3-6), gusts to 13, from W. Trees: leaves rustle, light twigs move. Water: small waves: no reflections
+  Temp: 53F, feels about the same. Dewpoint 39, spread 14
+  Rain: Dry (chance 0%).
+  Atmosphere: clear air, comfortable (RH 59%), visibility 9.0 mi. Clean air aloft
+  Ground: dry
+ Places: open overlook or hilltop with a clear view toward the WSW; open water with a clear view toward the WSW (soft ripples, broken reflections)
 
 SUNRISE tomorrow, Mon Nov 30
-Sky color: 7/100, little or no color expected
-Sky in shot: EXCLUDE the sky. Rain likely: gray sky and wet light. Stay under tree cover and protect the gear.
-Go: Rocky Narrows hemlocks (Sherborn). Alt: Chase Woodlands (Dover)
-Times:
- Blue hour 6:09-6:33 (sun still below the horizon)
- Pre-sunrise glow 6:33-6:52
- SUNRISE 6:52, golden light until 7:36, sun clears trees/hills ~8:18
-Horizon toward the sun (ESE): BLOCKED (low cloud 62/67/32% at 25/75/150 km)
-Cloud low/mid/high: 46/100/100%. Air: humid, colors muted (RH 98%)
-Pattern: moderate pressure; milder moist air from the S/W: more cloud, rain if a front is near
-Light after sunrise:
- 6:52-9:52 AM  Rain likely: dull, wet light -> under tree cover
-Wind 10 mph (fine for a tripod), 48F, rain likely (100%), vis 1.4 mi
+ SUNRISE MOMENT (6:17-7:12 AM)
+  Sky color: 5/100, little or no color expected
+  Horizon toward the sun (ESE): BLOCKED (low cloud 67/69/33% at 25/75/150 km)
+  Light: Fog-diffused glow; shadowless, luminous, very low contrast; dark and gloomy. Tone: little color: gray to dull pink glow at best.
+  Also: backlit fog may glow around the sun
+  Clouds: broken low cloud, big puffy or ragged (cumulus/stratocumulus); mid-level gray veil (altostratus-like), sun dimmed; high thin veil (cirrostratus-like): white hazy sheet, sun and moon halos possible. Low/mid/high 68/100/100%. Base ~1,400 ft
+  Wind: 9 mph, gusts to 25, from SSE. Trees: small branches sway steadily, loose leaves and debris blow. Water: small waves: no reflections
+  Temp: 49F, feels like 44 (wind chill). Dewpoint 48, spread 0: dew on grass and gear likely
+  Rain: Moderate rain, steady (100% chance), ~0.18 in over the period.
+  Atmosphere: fog, saturated (RH 98%), visibility 1.4 mi. Clean air aloft
+ AFTER SUNRISE (7:12-9:52 AM)
+  Light: Fog-diffused glow; shadowless, luminous, very low contrast; ambient dark and gloomy. Tone: pearly, pastel, low contrast.
+   7:12-9:52 AM  Fog-diffused glow, dark and gloomy, pearly, pastel, low contrast
+  Also: backlit fog may glow around the sun
+  In the woods: dark understory; pines and hemlocks very dark
+  Clouds: broken low cloud, big puffy or ragged (cumulus/stratocumulus); mid-level gray veil (altostratus-like), sun dimmed; high thin veil (cirrostratus-like): white hazy sheet, sun and moon halos possible. Low/mid/high 78/100/100%. Base ~1,400 ft
+  Wind: 10 mph, gusts to 30, from SSE. Trees: small branches sway steadily, loose leaves and debris blow. Water: small waves: no reflections
+  Temp: 51F, feels about the same. Dewpoint 51, spread 0: dew on grass and gear likely
+  Rain: Moderate rain, steady (100% chance), ~0.45 in over the period.
+  Atmosphere: fog, saturated (RH 99%), visibility 0.4 mi. Clean air aloft
+  Ground: wet from recent rain (0.08 in in 12 h): glossy leaves, dark trunks, saturated color; dewy
+ Places: low meadows, river corridors and pond edges where fog pools; woods for layered trunks
 
-Data: NWS ok, cloud layers ok, horizon check ok, pressure/upper wind ok
+PRESSURE AND PATTERN
+ 1017 hPa, rising (+2.0 hPa in 6 h), middling pressure
+ Pressure peaks near Sun 7 PM then falls: a high slides past, change coming after.
+ What it means: low pulling away. Clearing from the west with fast-changing skies, breaks and shafts of light; air turns clean and dry; gusty NW wind first, then calming. Often the best light of the week, with low-cloud scraps lingering.
+ Air mass: milder moist air from the S/W: more cloud, rain if a front is near.
+
+RIGHT NOW (observed)
+ KOWD at 12:40 PM: 57F, dewpoint 36, wind 8 mph from W, vis 10.0 mi, clouds CLR 12500 ft, 1015 hPa
+ Clear
+
+FORECAST DISCUSSION
+ NWS Boston/Norton forecast discussion (issued Sun 12:24 PM), verbatim:
+ - A fast moving system brings periods of heavy rain and high winds to southern New England Monday.
+ - Next opportunity for rain comes late Friday night into Saturday, followed by drier and more seasonable conditions Sunday.
+
+TIMES
+ Sunset today 4:16 (sun toward WSW, 241 deg azimuth)
+  Sun sinks to tree and hill height ~2:50
+  Golden light from 3:32
+  Afterglow 4:16-4:35 (color often peaks 10-20 min after sunset)
+  Blue hour 4:35-4:58
+ Sunrise tomorrow 6:52 (sun toward ESE, 119 deg azimuth)
+  Blue hour 6:09-6:33 (sun below the horizon)
+  Pre-sunrise glow 6:33-6:52
+  Golden light until 7:36
+  Sun clears trees and hills ~8:18
+
+Data: NWS ok, cloud layers ok, horizon check ok, pressure/upper wind ok, aerosols ok, live obs ok, discussion ok
