@@ -212,7 +212,7 @@ class Grid:
         self.thunder = clean(h("probabilityOfThunder"))
         self.qpf = clean(h("quantitativePrecipitation", True))     # mm per hour
         self.vis = clean(h("visibility"))
-        self.ceil = clean(h("ceilingHeight"), lambda v: v * 3.28084)   # feet
+        self.ceil = {k: v * 3.28084 for k, v in h("ceilingHeight").items() if v is not None and v > 0}   # feet
         self.wx = h("weather")
         self.layers = layers
 
@@ -598,7 +598,7 @@ def atmosphere_words(m, aq):
     s = "%s, %s (RH %d%%)" % (kind, feel, round(rh))
     if v is not None and v < 10: s += ", visibility %.1f mi" % v
     elif v is not None: s += ", visibility 10+ mi"
-    if aq:
+    if aq and m["pop"] < 70:
         aod, pm = aq
         if (aod is not None and aod >= 0.5) or (pm is not None and pm >= 35):
             s += ". Smoke or heavy haze likely (muted contrast, red sun)"
@@ -694,6 +694,8 @@ def light_profile(m, elev, aq=None, clearing=False, ground_wet=False):
         kind, hard = "Blue-hour twilight", "no direct sun: even, shadowless sky light"
     elif elev <= 0:
         kind, hard = "Twilight glow", "no direct sun: soft, even light with color near the horizon"
+    elif info and info["kind"] != "snow" and info["intensity"] in ("moderate", "heavy"):
+        kind, hard = "Dull wet light", "shadowless, low contrast"
     elif fog:
         kind, hard = "Fog-diffused glow", "shadowless, luminous, very low contrast"
         if elev < 20: sp.append("backlit fog may glow around the sun")
@@ -804,6 +806,35 @@ def place_types(direction, p, color, pl, m, fogwatch, frost):
 
 
 # ---------- pressure ----------
+def _p_state(pm, k):
+    p = pm.get(k)
+    if p is None: return None
+    tr = p - pm.get(k - timedelta(hours=6), p)
+    level = "high" if p >= 1020 else "low" if p <= 1009 else "middling"
+    trend = ("rising fast" if tr >= 3 else "rising" if tr >= 1.5 else "falling fast" if tr <= -3
+             else "falling" if tr <= -1.5 else "steady")
+    return p, tr, level, trend
+
+
+def _p_meaning(level, trend):
+    if trend.startswith("falling") and level != "low":
+        return ("high pressure giving way: high cloud thickens from the west first (can make a vivid "
+                "sunset or sunrise), then lower cloud, haze and rain; winds back S/E; light turns hazy then gray.")
+    if trend.startswith("falling"):
+        return "deepening low: thick low cloud, rain and wind likely; gloomy, little direct sun."
+    if trend.startswith("rising") and level != "high":
+        return ("low pulling away: clearing from the west, fast-changing skies, breaks and shafts of light; "
+                "clean dry air; gusty NW wind first, then calming. Often the best light, low-cloud scraps may linger.")
+    if trend.startswith("rising"):
+        return "ridge building: calm and stable; cold nights bring frost or valley fog; haze can sit under the high."
+    if level == "high":
+        return ("stable high: little change, light winds. Cloud-free with cold nights (frost, valley fog) or "
+                "stuck under low gray cloud and haze. Color depends on moisture, usually modest.")
+    if level == "low":
+        return "weak low, unsettled: showers, quickly changing light, dramatic breaks possible."
+    return "no strong pattern: local effects (fog, frost, small cloud) decide the day."
+
+
 def pressure_section(extras, events):
     pm = extras.get("pmsl") if extras else None
     if not pm:
@@ -811,44 +842,27 @@ def pressure_section(extras, events):
     k0 = hour_keys(events[0][1], 1)[0]
     k1 = hour_keys(events[-1][1], 1)[0]
     series = [(k, pm[k]) for k in sorted(pm) if k0 - timedelta(hours=12) <= k <= k1 + timedelta(hours=6)]
-    if len(series) < 6 or k0 not in pm:
+    st = [(n, _p_state(pm, hour_keys(w, 1)[0])) for n, w in events]
+    if len(series) < 6 or any(x is None for _, x in st):
         return []
-    p0 = pm[k0]
-    tr = p0 - pm.get(k0 - timedelta(hours=6), p0)
-    fut = pm.get(k1 + timedelta(hours=6), pm.get(k1, p0)) - pm.get(k1, p0)
-    level = "high" if p0 >= 1020 else "low" if p0 <= 1009 else "middling"
-    trend = ("rising fast" if tr >= 3 else "rising" if tr >= 1.5 else "falling fast" if tr <= -3
-             else "falling" if tr <= -1.5 else "steady")
+    L = []
+    for n, (p, tr, level, trend) in st:
+        L.append("At %s: %d hPa, %s (%+.1f hPa in 6 h), %s" % (n, round(p), trend, tr, level))
     pmin = min(series, key=lambda x: x[1]); pmax = max(series, key=lambda x: x[1])
-    interior_min = series[2][0] < pmin[0] < series[-3][0]
-    interior_max = series[2][0] < pmax[0] < series[-3][0]
-    L = ["%d hPa, %s (%+.1f hPa in 6 h), %s pressure" % (round(p0), trend, tr, level)]
-    if interior_min:
-        L.append("Pressure bottoms out near %s then rises: a low or front passes, clearing follows."
-                 % pmin[0].astimezone(TZ).strftime("%a %I %p").replace(" 0", " "))
-    elif interior_max:
-        L.append("Pressure peaks near %s then falls: a high slides past, change coming after."
-                 % pmax[0].astimezone(TZ).strftime("%a %I %p").replace(" 0", " "))
-    if trend.startswith("falling") and level != "low":
-        L.append("What it means: high pressure giving way. High cloud thickens from the west first "
-                 "(can make a vivid sunset or sunrise), then lower cloud, haze and rain arrive; winds back "
-                 "S/E; light turns hazy then gray.")
-    elif trend.startswith("falling"):
-        L.append("What it means: deepening low. Thick low cloud, rain and wind likely; gloomy, little direct sun.")
-    elif trend.startswith("rising") and level != "high":
-        L.append("What it means: low pulling away. Clearing from the west with fast-changing skies, breaks "
-                 "and shafts of light; air turns clean and dry; gusty NW wind first, then calming. Often the "
-                 "best light of the week, with low-cloud scraps lingering.")
-    elif trend.startswith("rising"):
-        L.append("What it means: ridge building. Calm, clearing and stable; cold nights bring frost or valley "
-                 "fog; haze can get trapped under the high.")
-    elif level == "high":
-        L.append("What it means: stable high. Little change, light winds: either cloud-free with cold nights "
-                 "(frost, valley fog) or stuck under low gray cloud and haze. Color depends on moisture, usually modest.")
-    elif level == "low":
-        L.append("What it means: weak low, unsettled. Showers, quickly changing light, dramatic breaks possible.")
+    edge = series[2][0], series[-3][0]
+    fmt = lambda k: k.astimezone(TZ).strftime("%a %I %p").replace(" 0", " ")
+    if edge[0] < pmin[0] < edge[1]:
+        L.append("Pressure bottoms out near %s then rises: a low or front passes, clearing follows." % fmt(pmin[0]))
+    if edge[0] < pmax[0] < edge[1]:
+        L.append("Pressure peaks near %s then falls: a high slides past, so fair now and change coming after." % fmt(pmax[0]))
+    (n0, a), (n1, b) = st[0], st[-1]
+    if a[3].split()[0] == b[3].split()[0] and a[2] == b[2]:
+        L.append("What it means: " + _p_meaning(a[2], a[3]))
     else:
-        L.append("What it means: no strong pattern. Local effects (fog, frost, small cloud) decide the day.")
+        L.append("What it means at %s: %s" % (n0, _p_meaning(a[2], a[3])))
+        L.append("What it means at %s: %s" % (n1, _p_meaning(b[2], b[3])))
+    if b[3] == "falling fast" and b[0] < 1012:
+        L.append("Falling fast into the later shoot: a strong system (wind, heavy rain) is likely.")
     d = extras.get("w850", {}).get(k0)
     if d is not None:
         if d >= 285 or d < 20: L.append("Air mass: cold dry air from the N/NW: clear and crisp.")
@@ -1013,7 +1027,9 @@ def build(grid_json, layers, now, events, extras=None, path=None, aq=None, obs=N
         if pm_prof["special"]: full.append("  Also: " + "; ".join(pm_prof["special"]))
         full.append("  In the woods: " + pm_prof["woods"])
         full += category_block(g, pm_, name, pa, pb, pk, aq_at(ek), keys0=pk[0])
-        fogish = pm_["fog"] or mm["fog"] or (mm["vis_min"] is not None and mm["vis_min"] < 1)
+        pinfo = precip_info(pm_) if pm_["pop"] >= 40 else None
+        fogish = (pm_["fog"] or mm["fog"] or (mm["vis_min"] is not None and mm["vis_min"] < 1)) \
+            and pm_["wind"] < 7 and not (pinfo and pinfo["intensity"] in ("moderate", "heavy"))
         places = place_types(d, pm_prof, color, pl, mm,
                              fogish, mm["temp_min"] is not None and mm["temp_min"] <= 32)
         full.append(" Places: " + "; ".join(places))
@@ -1048,7 +1064,11 @@ def build(grid_json, layers, now, events, extras=None, path=None, aq=None, obs=N
     cw = crossed_winds(g, extras, hour_keys(events[0][1], 1)[0])
     if cw: watches.append(cw)
     wind = max(m["wind"] for m in mets)
-    if wind >= 15: watches.append("WINDY: %.0f mph." % wind)
+    gmax = max((m["gust"] or 0) for m in mets)
+    if gmax >= 25 or wind >= 15:
+        watches.append("WINDY: %.0f mph sustained, gusts to %.0f. Branches and gear will move." % (wind, max(gmax, wind)))
+    heavy = [m for m in mets if (precip_info(m) or {}).get("intensity") == "heavy" and m["pop"] >= 50]
+    if heavy: watches.append("HEAVY RAIN in the window.")
     if any(m["snow"] for m in mets): watches.append("SNOW in the forecast.")
     if any(m["thunder"] >= 30 for m in mets): watches.append("THUNDER chance 30%+ in the window.")
     if watches:
