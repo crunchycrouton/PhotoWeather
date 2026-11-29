@@ -809,25 +809,35 @@ def _p_state(pm, k):
 
 
 def _p_meaning(level, trend):
+    """(short label, plain-English photo meaning) from barometer level and trend."""
     if trend.startswith("falling") and level != "low":
-        return ("high pressure giving way: high cloud thickens from the west first (can make a vivid "
-                "sunset or sunrise), then lower cloud, haze and rain; winds back S/E; light turns hazy then gray.")
+        return ("storm approaching",
+                "A weather system is moving in. Thin high clouds usually arrive first and can make a vivid "
+                "sunrise or sunset. After that the sky turns hazy and gray, then rain arrives, and the wind "
+                "turns southerly or easterly.")
     if trend.startswith("falling"):
-        return "deepening low: thick low cloud, rain and wind likely; gloomy, little direct sun."
+        return ("storm underway or deepening",
+                "Thick low cloud, rain and wind. Dark, gloomy light with little or no direct sun.")
     if trend.startswith("rising") and level != "high":
-        return ("low pulling away: clearing from the west, fast-changing skies, breaks and shafts of light; "
-                "clean dry air; gusty NW wind first, then calming. Often the best light, low-cloud scraps may linger.")
+        return ("clearing after a storm",
+                "The sky breaks up from the west with fast-changing light and shafts of sun. The air turns "
+                "clean and dry, so colors look crisp. Wind is gusty from the northwest at first, then settles. "
+                "Often the best light of the week, though low-cloud scraps may hang around early.")
     if trend.startswith("rising"):
-        return "ridge building: calm and stable; cold nights bring frost or valley fog; haze can sit under the high."
+        return ("settling and calming",
+                "Calm, stable weather. Cold clear nights can bring frost or valley fog, and haze can sit under the high.")
     if level == "high":
-        return ("stable high: little change, light winds. Cloud-free with cold nights (frost, valley fog) or "
-                "stuck under low gray cloud and haze. Color depends on moisture, usually modest.")
+        return ("stable and settled",
+                "Little change and light wind. Either clear with cold nights (frost, valley fog) or stuck "
+                "under flat gray cloud and haze. Color is usually modest.")
     if level == "low":
-        return "weak low, unsettled: showers, quickly changing light, dramatic breaks possible."
-    return "no strong pattern: local effects (fog, frost, small cloud) decide the day."
+        return ("unsettled",
+                "Showers and fast-changing light. Dramatic breaks in the clouds are possible.")
+    return ("no strong pattern", "Small local effects (fog, frost, patchy cloud) decide the day.")
 
 
 def pressure_section(extras, events):
+    """Plain-English weather pattern from the barometer (sea-level pressure) trend."""
     pm = extras.get("pmsl") if extras else None
     if not pm:
         return []
@@ -837,29 +847,34 @@ def pressure_section(extras, events):
     st = [(n, _p_state(pm, hour_keys(w, 1)[0])) for n, w in events]
     if len(series) < 6 or any(x is None for _, x in st):
         return []
-    L = []
-    for n, (p, tr, level, trend) in st:
-        L.append("At %s: %d hPa, %s (%+.1f hPa in 6 h), %s" % (n, round(p), trend, tr, level))
+    states = [(n, x, _p_meaning(x[2], x[3])) for n, x in st]
+    labels = [m[0] for _, _, m in states]
+    if len(set(labels)) == 1:
+        L = ["Overall: %s." % labels[0].capitalize()]
+    else:
+        L = ["Overall: %s at %s, then %s by %s." % (labels[0], states[0][0], labels[-1], states[-1][0])]
+    seen = set()
+    for n, x, (lab, text) in states:
+        if lab in seen:
+            continue
+        seen.add(lab)
+        who = "At %s" % n if len(set(labels)) > 1 else "What to expect"
+        L.append("%s (%s): %s" % (who, lab, text))
     pmin = min(series, key=lambda x: x[1]); pmax = max(series, key=lambda x: x[1])
     edge = series[2][0], series[-3][0]
     fmt = lambda k: k.astimezone(TZ).strftime("%a %I %p").replace(" 0", " ")
-    if edge[0] < pmin[0] < edge[1]:
-        L.append("Pressure bottoms out near %s then rises: a low or front passes, clearing follows." % fmt(pmin[0]))
     if edge[0] < pmax[0] < edge[1]:
-        L.append("Pressure peaks near %s then falls: a high slides past, so fair now and change coming after." % fmt(pmax[0]))
-    (n0, a), (n1, b) = st[0], st[-1]
-    if a[3].split()[0] == b[3].split()[0] and a[2] == b[2]:
-        L.append("What it means: " + _p_meaning(a[2], a[3]))
-    else:
-        L.append("What it means at %s: %s" % (n0, _p_meaning(a[2], a[3])))
-        L.append("What it means at %s: %s" % (n1, _p_meaning(b[2], b[3])))
+        L.append("The barometer peaks near %s, then drops. The fair, clearing spell is short, with a change moving in after." % fmt(pmax[0]))
+    if edge[0] < pmin[0] < edge[1]:
+        L.append("The storm bottoms out near %s, then the barometer rises and the sky clears." % fmt(pmin[0]))
+    b = states[-1][1]
     if b[3] == "falling fast" and b[0] < 1012:
-        L.append("Falling fast into the later shoot: a strong system (wind, heavy rain) is likely.")
+        L.append("A strong storm (wind and heavy rain) is likely by %s." % states[-1][0])
     d = extras.get("w850", {}).get(k0)
     if d is not None:
-        if d >= 285 or d < 20: L.append("Air mass: cold dry air from the N/NW: clear and crisp.")
-        elif d < 170: L.append("Air mass: air off the ocean: damp, low cloud and mist risk.")
-        else: L.append("Air mass: milder moist air from the S/W: more cloud, rain if a front is near.")
+        if d >= 285 or d < 20: L.append("Air: cold, dry air from the north or northwest, so clear and crisp.")
+        elif d < 170: L.append("Air: coming off the ocean, so damp, with low cloud and mist.")
+        else: L.append("Air: mild, humid air from the south or west, so more cloud, and rain if a front is near.")
     return L
 
 
