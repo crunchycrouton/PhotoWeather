@@ -4,13 +4,13 @@ on:
   schedule:
     # GitHub cron is UTC only. Each time is listed for both EST and EDT;
     # the guard step below keeps only the run that lands on the right local hour.
-    - cron: "0 23,0 * * *"      # 7 p.m. Eastern (EDT, EST)
-    - cron: "30 8,9 * * *"      # 4:30 a.m. Eastern
-    - cron: "0 12,13 * * *"     # 8 a.m. Eastern refresh
-    - cron: "0 15,16 * * *"     # 11 a.m. Eastern refresh
-    - cron: "0 18,19 * * *"     # 2 p.m. Eastern refresh
-    - cron: "0 21,22 * * *"     # 5 p.m. Eastern refresh
-    - cron: "0 2,3 * * *"       # 10 p.m. Eastern refresh
+    - cron: "7 23,0 * * *"      # 7 p.m. Eastern (EDT, EST)
+    - cron: "37 8,9 * * *"      # 4:30 a.m. Eastern
+    - cron: "13 12,13 * * *"     # 8 a.m. Eastern refresh
+    - cron: "17 15,16 * * *"     # 11 a.m. Eastern refresh
+    - cron: "23 18,19 * * *"     # 2 p.m. Eastern refresh
+    - cron: "11 21,22 * * *"     # 5 p.m. Eastern refresh
+    - cron: "19 2,3 * * *"       # 10 p.m. Eastern refresh
   workflow_dispatch:           # manual run from the Actions tab
 
 permissions:
