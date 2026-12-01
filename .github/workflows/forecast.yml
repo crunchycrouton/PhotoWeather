@@ -95,6 +95,10 @@ jobs:
         with:
           path: site
 
+      - name: Wait for artifact to register
+        if: steps.mode.outputs.mode != 'skip'
+        run: sleep 20
+
       - name: Publish web page
         id: deployment
         if: steps.mode.outputs.mode != 'skip'
