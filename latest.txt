@@ -1,76 +1,86 @@
-PHOTO CONDITIONS - Wed Dec 2, 7:40 PM
+PHOTO CONDITIONS - Sat Dec 5, 7:20 PM
 
 VERDICTS
- SUNRISE tomorrow 6:55 | moment: color 95 (EPIC odds) | after sunrise: hard direct sun, bright; wind 4 mph; dry; 37F (feels 33)
- SUNSET tomorrow 4:14 | before sunset: hard direct sun, bright; wind 8 mph; dry; 55F (feels 55) | moment: color 55 (some color possible)
+ SUNRISE tomorrow 6:58 | moment: color 6 (little or no color expected) | after sunrise: soft overcast, dim; wind 5 mph; dry; 35F (feels 31)
+ SUNSET tomorrow 4:14 | before sunset: soft overcast, dim; wind 6 mph; dry; 45F (feels 42) | moment: color 5 (little or no color expected)
 
-SUNRISE tomorrow, Thu Dec 3
- SUNRISE MOMENT (6:20-7:15 AM)
-  Sky color: 95/100, EPIC odds: strong color likely
-  Horizon (ESE): clear (low cloud 8/2/53% at 25/75/150 km)
-  Light: Sun and cloud patches; light and shadow swap as clouds pass: contrast shifts constantly; subdued. Tone: blue to pink glow, then deep orange-red at the horizon.
-  Also: moving patches of low warm light across the land; possible light shafts through cloud gaps; low sun on frost: sparkle
-  Clouds: scattered clouds (34% total; no layer data)
-  Wind: 3 mph, gusts to 10, from SW. Trees: leaves rustle, light twigs move. Water: small waves: no reflections
-  Temp: 32F, feels like 29 (wind chill). Dewpoint 32, spread 0: frost or ice on surfaces likely
-  Rain: Dry (chance 1%).
-  Atmosphere: clear air, saturated (RH 100%), visibility 10+ mi. Noticeable haze aloft (warmer, lower contrast)
- AFTER SUNRISE (7:15-9:55 AM)
-  Light: Hard direct sun; crisp, high-contrast shadows; ambient bright. Tone: warm yellow-gold, hazy and reddened.
-   7:15-8:00 AM  Low golden sun, moderate, golden orange, hazy and reddened
-   8:00-9:00 AM  Hard direct sun, bright, warm yellow-gold, hazy and reddened
-   9:00-9:55 AM  Hard direct sun, bright, slightly warm, hazy and reddened
-  Also: low sun on frost: sparkle
-  In the woods: high-contrast dappled light, bright highlights and dark pockets
-  Clouds: a few clouds (16% total; no layer data)
-  Wind: 4 mph, gusts to 12, from SW. Trees: leaves rustle, light twigs move. Water: small waves: no reflections
-  Temp: 37F (low 32), feels like 33 (wind chill). Dewpoint 35, spread 2: dew on grass and gear likely
-  Rain: Dry (chance 2%).
-  Atmosphere: clear air, saturated (RH 94%), visibility 10+ mi. Noticeable haze aloft (warmer, lower contrast)
-  Ground: frost likely on grass and rooftops
- Places: open overlook or hilltop with a clear view toward the ESE; open water with a clear view toward the ESE (soft ripples, broken reflections); open fields and meadows (frost forms in open ground)
-
-SUNSET tomorrow, Thu Dec 3
- SUNSET MOMENT (3:44-4:49 PM)
-  Sky color: 55/100, some color possible
-  Horizon (WSW): clear (low cloud 0/0/0% at 25/75/150 km)
-  Light: Low golden sun; long, crisp shadows, strong side light; subdued. Tone: orange-red, then pink and violet afterglow, then blue.
-  Clouds: a few clouds (19% total; no layer data)
-  Wind: 7 mph, gusts to 16, from SSW. Trees: leaves and small twigs in constant motion, small branches sway. Water: small waves: no reflections
-  Temp: 54F, feels about the same. Dewpoint 40, spread 14
+SUNRISE tomorrow, Sun Dec 6
+ SUNRISE MOMENT (6:23-7:18 AM)
+  Sky color: 6/100, little or no color expected
+  Horizon (ESE): BLOCKED (low cloud 60/88/100% at 25/75/150 km)
+  Light: Soft overcast; no direct sun: shadowless softbox light; dark and gloomy. Tone: little color: gray to dull pink glow at best.
+  Clouds: broken low cloud, big puffy or ragged (cumulus/stratocumulus); mid-level gray veil (altostratus-like), sun dimmed; high thin veil (cirrostratus-like): white hazy sheet, sun and moon halos possible. Low/mid/high 56/100/100%. Models disagree: NWS says 62% total, layers imply ~100%
+  Wind: 5 mph, gusts to 17, from NNE. Trees: leaves and small twigs in constant motion, small branches sway. Water: small waves: no reflections
+  Temp: 33F, feels like 29 (wind chill). Dewpoint 30, spread 3: dew on grass and gear likely
   Rain: Dry (chance 0%).
-  Atmosphere: clear air, comfortable (RH 58%), visibility 9.5 mi. Noticeable haze aloft (warmer, lower contrast)
- BEFORE SUNSET (1:14-3:44 PM)
-  Light: Hard direct sun; crisp, high-contrast shadows; ambient bright. Tone: warm yellow-gold, hazy and reddened.
-   1:14-2:00 PM  Sun and cloud patches, bright, slightly warm, hazy and reddened
-   2:00-3:00 PM  Sun and cloud patches, bright, warm yellow-gold, hazy and reddened
-   3:00-3:44 PM  Hard direct sun, moderate, warm yellow-gold, hazy and reddened
-  In the woods: high-contrast dappled light, bright highlights and dark pockets
-  Clouds: a few clouds (26% total; no layer data)
-  Wind: 8 mph, gusts to 17, from SW. Trees: leaves and small twigs in constant motion, small branches sway. Water: small waves: no reflections
-  Temp: 55F, feels about the same. Dewpoint 40, spread 15
+  Atmosphere: clear air, humid (RH 89%), visibility 9.6 mi. Clean air aloft
+ AFTER SUNRISE (7:18-9:58 AM)
+  Light: Soft overcast; no direct sun: shadowless softbox light; ambient dim. Tone: flat neutral gray-white, slightly cool.
+   7:18-8:00 AM  Soft overcast, dark and gloomy, flat neutral gray-white, slightly cool
+   8:00-9:00 AM  Soft overcast, subdued, flat neutral gray-white, slightly cool
+   9:00-9:58 AM  Soft overcast, dim, flat neutral gray-white, slightly cool
+  In the woods: dark understory; pines and hemlocks very dark
+  Clouds: broken low cloud, big puffy or ragged (cumulus/stratocumulus); mid-level gray veil (altostratus-like), sun dimmed; high thin veil (cirrostratus-like): white hazy sheet, sun and moon halos possible. Low/mid/high 67/100/85%. Models disagree: NWS says 61% total, layers imply ~100%
+  Wind: 5 mph, gusts to 16, from NNE. Trees: leaves and small twigs in constant motion, small branches sway. Water: small waves: no reflections
+  Temp: 35F, feels like 31 (wind chill). Dewpoint 31, spread 4
   Rain: Dry (chance 0%).
-  Atmosphere: clear air, comfortable (RH 58%), visibility 9.5 mi. Noticeable haze aloft (warmer, lower contrast)
+  Atmosphere: clear air, humid (RH 86%), visibility 9.7 mi. Clean air aloft
   Ground: dry
- Places: open overlook or hilltop with a clear view toward the WSW
+ Places: woods interior, hemlock and pine groves, streams (even light)
+
+SUNSET tomorrow, Sun Dec 6
+ SUNSET MOMENT (3:44-4:49 PM)
+  Sky color: 5/100, little or no color expected
+  Horizon (WSW): BLOCKED (low cloud 100/100/100% at 25/75/150 km)
+  Light: Soft overcast; no direct sun: shadowless softbox light; dark and gloomy. Tone: little color: gray to dull pink glow at best.
+  Clouds: low gray deck (stratus-like), uniform and heavy; high thin veil (cirrostratus-like): white hazy sheet, sun and moon halos possible. Low/mid/high 100/0/100%. Base ~4,000 ft
+  Wind: 5 mph, gusts to 12, from E. Trees: leaves rustle, light twigs move. Water: small waves: no reflections
+  Temp: 45F, feels like 42 (wind chill). Dewpoint 34, spread 11
+  Rain: Dry (chance 0%).
+  Atmosphere: clear air, comfortable (RH 65%), visibility 9.6 mi. Clean air aloft
+ BEFORE SUNSET (1:14-3:44 PM)
+  Light: Soft overcast; no direct sun: shadowless softbox light; ambient dim. Tone: flat neutral gray-white, slightly cool.
+   1:14-2:00 PM  Soft overcast, subdued, flat neutral gray-white, slightly cool
+   2:00-3:44 PM  Soft overcast, dim, flat neutral gray-white, slightly cool
+  In the woods: dark understory; pines and hemlocks very dark
+  Clouds: low gray deck (stratus-like), uniform and heavy; high thin veil (cirrostratus-like): white hazy sheet, sun and moon halos possible. Low/mid/high 100/0/100%. Base ~5,000 ft
+  Wind: 6 mph, gusts to 14, from E. Trees: leaves and small twigs in constant motion, small branches sway. Water: small waves: no reflections
+  Temp: 45F, feels like 42 (wind chill). Dewpoint 34, spread 11
+  Rain: Dry (chance 0%).
+  Atmosphere: clear air, comfortable (RH 66%), visibility 9.8 mi. Clean air aloft
+  Ground: dry
+ Places: woods interior, hemlock and pine groves, streams (even light)
 
 WATCHES
- FOG WATCH (moderate, 53): valley/radiation fog near tomorrow sunrise. Gap 0.2F, wind 3 mph.
- FROST WATCH (82): low 31F, clear and calm.
+ FOG WATCH (low, 28): valley/radiation fog near tomorrow sunrise. Gap 3.0F, wind 5 mph.
+ FROST WATCH (48): low 33F, clear and calm.
+ CHANGE SIGNAL (improving): upper wind is 125 deg counter-clockwise of the surface wind. The crossed-winds rule says clearing is more likely than worsening.
+
+PRESSURE AND PATTERN
+ Overall: settling and calming at sunrise, then stable and settled by sunset.
+ At sunrise (settling and calming): Calm, stable weather. Cold clear nights can bring frost or valley fog, and haze can sit under the high.
+ At sunset (stable and settled): Little change and light wind. Either clear with cold nights (frost, valley fog) or stuck under flat gray cloud and haze. Color is usually modest.
+ The barometer peaks near Sun 12 PM, then drops. The fair, clearing spell is short, with a change moving in after.
+ Air: coming off the ocean, so damp, with low cloud and mist.
 
 RIGHT NOW (observed)
- KOWD at 6:53 PM: 29F, dewpoint 24, wind 0 mph from N, vis 10.0 mi, 1025 hPa
+ KOWD at 6:55 PM: 55F, dewpoint 46, vis 10.0 mi, clouds FEW 2700 ft, BKN 4700 ft, OVC 5500 ft
+ Cloudy
+
+FORECAST DISCUSSION
+ NWS Boston/Norton forecast discussion (issued Sat 6:45 PM), verbatim:
+ - Pleasant day Sunday gives way to another round of soaking rains and gusty winds Sunday night into Monday. Potential for minor coastal flooding with Monday morning's high tide.
 
 TIMES
- Sunrise tomorrow 6:55 (sun toward ESE, 119 deg)
-  Blue hour 6:12-6:36 (sun below the horizon)
-  Pre-sunrise glow 6:36-6:55
-  Golden light until 7:39
-  Sun clears trees and hills ~8:22
+ Sunrise tomorrow 6:58 (sun toward ESE, 120 deg)
+  Blue hour 6:15-6:39 (sun below the horizon)
+  Pre-sunrise glow 6:39-6:58
+  Golden light until 7:43
+  Sun clears trees and hills ~8:26
  Sunset tomorrow 4:14 (sun toward WSW, 240 deg)
-  Sun sinks to tree and hill height ~2:47
-  Golden light from 3:30
-  Afterglow 4:14-4:34 (color often peaks 10-20 min after sunset)
-  Blue hour 4:34-4:57
+  Sun sinks to tree and hill height ~2:46
+  Golden light from 3:29
+  Afterglow 4:14-4:33 (color often peaks 10-20 min after sunset)
+  Blue hour 4:33-4:57
 
-Data: NWS ok, cloud layers MISSING, horizon check ok, pressure/upper wind MISSING, aerosols ok, live obs ok, discussion ok
+Data: NWS ok, cloud layers ok, horizon check ok, pressure/upper wind ok, aerosols ok, live obs ok, discussion ok
