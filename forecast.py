@@ -1051,18 +1051,34 @@ def build(grid_json, layers, now, events, extras=None, path=None, aq=None, obs=N
             "places": places})
         marks_all.append((name, when, sun_marks(name, when.date()), az))
 
-        now_rows = card_rows(mm, mo_prof, pl)
-        at_sun = ("At %s" % name, now_rows)
-        around = ("%s: what's different" % plabel.capitalize(), changes(now_rows, card_rows(pm_, pm_prof)))
         verdict = color_words(color).split(":")[0]
         verdict = verdict[0].upper() + verdict[1:]
         if color >= 40 and not (pl is not None and pl >= 50):
             verdict += ". Worth an open view toward the %s" % d
             if mm["wind"] <= 6: verdict += ", ideally over water"
         if fogish: verdict += ". Possible fog: low meadows and water edges"
-        doc["cards"].append({"name": name, "when": when, "color": color, "verdict": verdict,
-                             "title": "%s %s %s" % (name.capitalize(), day_word(when, now), clock(when)),
-                             "parts": [at_sun, around]})
+        moment_card = {"name": name, "when": when, "color": color, "badge": str(color), "small": "color",
+                       "cls": "g" if color >= 60 else "o" if color >= 40 else "l",
+                       "title": "%s %s %s" % (name.capitalize(), day_word(when, now), clock(when)),
+                       "sub": verdict,
+                       "rows": [r for r in card_rows(mm, mo_prof, pl) if r[0] != "Light"]}
+        strip = []
+        badge, lverdict, timeline = stretch_light(g, pa, pb, aq_at, is_clearing, strip)
+        by_hour = {h["time"].strftime("%d%H"): h for h in doc["chart"]}
+        cells = "".join(
+            '<div><svg viewBox="0 0 24 24"><use href="#i-%s"/></svg><b>%s</b>%s</div>'
+            % (icon_name(by_hour[t.strftime("%d%H")]), t.strftime("%I%p").lstrip("0").lower(), c.lower())
+            for t, c in strip if t.strftime("%d%H") in by_hour)
+        rows = timeline + [r for r in card_rows(pm_, pm_prof) if r[0] != "Light"]
+        if pm_prof["special"]:
+            sp = "; ".join(pm_prof["special"])
+            rows.append(("Also", sp[0].upper() + sp[1:]))
+        light_card = {"name": name, "when": when, "color": None, "badge": badge, "small": "light",
+                      "cls": {"SOFT": "g", "FOG": "g", "MIXED": "o", "HARSH": "h"}[badge],
+                      "title": "%s %s, %s" % (plabel.capitalize(), day_word(when, now), rng(pa, pb)),
+                      "sub": lverdict, "rows": rows, "art": '<div class="strip">%s</div>' % cells}
+        moment_card["art"] = sky_scene(mm, color, pl)
+        doc["cards"] += [moment_card, light_card] if name == "sunrise" else [light_card, moment_card]
 
     # watches
     watches = []
@@ -1228,24 +1244,143 @@ def card_rows(m, prof, pl=None, aq_k=None):
     return rows
 
 
-def changes(base, other):
-    """Rows of `other` that meaningfully differ from `base`, so nothing is said twice."""
-    a, b = dict(base), dict(other)
-    num = lambda t: int("".join(c for c in t.split(",")[0].split("%")[0] if c.isdigit() or c == "-"))
-    out = []
-    for label, text in other:
-        old = a.get(label)
-        if old is None: out.append((label, text))
-        elif label == "Wind":
-            if text.split(". ", 1)[1] != old.split(". ", 1)[1]: out.append((label, text))
-        elif label == "Temp":
-            if abs(num(text) - num(old)) >= 5: out.append((label, text))
-        elif label == "Rain/snow":
-            if abs(num(text) - num(old)) >= 15: out.append((label, text))
-        elif text != old: out.append((label, text))
-    for label in ("Rain/snow", "Air"):
-        if label in a and label not in b: out.append((label, "None" if label == "Rain/snow" else "Clear"))
-    return out or [("", "About the same")]
+def light_class(p):
+    return "FOG" if p["fog"] else "HARSH" if p["hard_sun"] else "SOFT" if p["s"] < 0.3 else "MIXED"
+
+
+LIGHT_TEXT = {"SOFT": "Soft, even light", "MIXED": "Some sun, medium-soft shadows",
+              "HARSH": "Harsh, contrasty sun", "FOG": "Fog-softened light"}
+
+
+def stretch_light(g, a, b, aq_at, clearing, strip=None):
+    """(badge, one-line verdict, [(time range, light)]) for the hours after sunrise / before sunset."""
+    runs = []
+    for k in keys_between(a, b):
+        s, e = max(k.astimezone(TZ), a), min(k.astimezone(TZ) + timedelta(hours=1), b)
+        if e <= s: continue
+        try:
+            m = window_metrics(g, [k])
+        except RuntimeError:
+            continue
+        p = light_profile(m, sun_pos(s + (e - s) / 2)[0], aq_at(k), clearing)
+        item = (light_class(p), p["bright"])
+        if strip is not None: strip.append((s, item[0]))
+        if runs and runs[-1][2] == item: runs[-1][1] = e
+        else: runs.append([s, e, item])
+    if not runs:
+        return "MIXED", "No hourly detail", []
+    kinds = {r[2][0] for r in runs}
+    badge = kinds.pop() if len(kinds) == 1 else "MIXED"
+    if len({r[2][0] for r in runs}) > 1:
+        soft = [rng(r[0], r[1]) for r in runs if r[2][0] in ("SOFT", "FOG")]
+        verdict = "Changing light" + (". Softest " + soft[0] if soft else "")
+    else:
+        verdict = LIGHT_TEXT[badge]
+        if all(r[2][1] == "dark and gloomy" for r in runs): verdict += ", but very dim"
+    one = len({r[2][0] for r in runs}) == 1          # same kind all window: only brightness changes
+    return badge, verdict, [(rng(x, y), br.capitalize() if one else "%s, %s" % (LIGHT_TEXT[c], br))
+                            for x, y, (c, br) in runs]
+
+
+def _cloud(x, y, k=1.0, fill="#cbd5e1"):
+    return ('<path transform="translate(%.1f,%.1f) scale(%.2f)" fill="%s" stroke="#64748b" stroke-width=".8" '
+            'd="M5 17a4.5 4.5 0 0 1 .6-9 6 6 0 0 1 11.6-1.3A5.2 5.2 0 0 1 18.5 17Z"/>' % (x, y, k, fill))
+
+
+def _sun(cx, cy, r):
+    rays = "".join('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f"/>' %
+                   (cx + math.cos(a) * r * 1.35, cy + math.sin(a) * r * 1.35,
+                    cx + math.cos(a) * r * 1.9, cy + math.sin(a) * r * 1.9)
+                   for a in [i * math.pi / 4 for i in range(8)])
+    return ('<g stroke="#f59e0b" stroke-width="1.5" stroke-linecap="round">%s</g>'
+            '<circle cx="%.1f" cy="%.1f" r="%.1f" fill="#fbbf24"/>' % (rays, cx, cy, r))
+
+
+def _moon(cx, cy):
+    return ('<path transform="translate(%.1f,%.1f)" fill="#a5b4fc" d="M2-7a7.5 7.5 0 1 0 6 11A6 6 0 0 1 2-7Z"/>'
+            % (cx, cy))
+
+
+def _flake(x, y):
+    return ('<path transform="translate(%.1f,%.1f)" stroke="#38bdf8" stroke-width="1.2" stroke-linecap="round" '
+            'd="M-2.5 0h5M-1.25-2.2l2.5 4.4M1.25-2.2l-2.5 4.4"/>' % (x, y))
+
+
+def _drop(x, y):
+    return ('<path stroke="#3b82f6" stroke-width="1.8" stroke-linecap="round" d="M%.1f %.1fl-1.5 4"/>' % (x, y))
+
+
+def icon_defs():
+    """Original weather icons as reusable symbols (24x24), day and night versions."""
+    dark = "#94a3b8"
+    d = {}
+    for suf, orb, big in (("d", _sun(9, 9, 4.2), _sun(12, 12, 5.5)), ("n", _moon(8, 8), _moon(10, 12))):
+        d["clear-" + suf] = big
+        d["partly-" + suf] = orb + _cloud(3, 5, .9)
+        d["mostly-" + suf] = orb + _cloud(1, 3, 1.05)
+        d["snowchance-" + suf] = orb + _cloud(3, 2, .9) + _flake(9, 21) + _flake(17, 21)
+        d["rainchance-" + suf] = orb + _cloud(3, 2, .9) + _drop(11, 18) + _drop(17, 18)
+    d["cloudy"] = _cloud(5, 0, .8, dark) + _cloud(0, 4, 1.05)
+    d["snow"] = _cloud(1, 0, 1.0) + _flake(6, 20) + _flake(12, 22) + _flake(18, 20)
+    d["rain"] = _cloud(1, 0, 1.0, dark) + _drop(8, 18) + _drop(13, 19) + _drop(18, 18)
+    d["storm"] = (_cloud(1, 0, 1.0, "#64748b")
+                  + '<path fill="#facc15" stroke="#b45309" stroke-width=".6" d="M13 13l-5 6h3l-2 5 7-7h-3l2-4Z"/>'
+                  + _drop(6, 18) + _drop(19, 18))
+    d["fog"] = (_cloud(2, -2, .9) + '<path stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round" '
+                'd="M3 17h16M6 20.5h15M4 24h13"/>')
+    return ('<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>%s</defs></svg>'
+            % "".join('<symbol id="i-%s" viewBox="0 0 24 24" overflow="visible">%s</symbol>' % kv for kv in d.items()))
+
+
+def icon_name(h):
+    suf = "d" if sun_pos(h["time"] + timedelta(minutes=30))[0] > 0 else "n"
+    if h.get("thunder", 0) >= 30 and h["pop"] >= 40: return "storm"
+    if h["snow"] and h["pop"] >= 50: return "snow"
+    if h["snow"] and h["pop"] >= 20: return "snowchance-" + suf
+    if h["pop"] >= 60: return "rain"
+    if h["pop"] >= 35: return "rainchance-" + suf
+    if h["fog"]: return "fog"
+    if h["sky"] < 25: return "clear-" + suf
+    if h["sky"] < 60: return "partly-" + suf
+    if h["sky"] < 85: return "mostly-" + suf
+    return "cloudy"
+
+
+def sky_scene(m, color, pl):
+    """A small picture of the horizon at sunrise/sunset: sky color, sun, clouds, rain or snow."""
+    top, mid, low = (("#312e81", "#db2777", "#f59e0b") if color >= 60 else
+                     ("#475569", "#c2788a", "#f0b36b") if color >= 40 else
+                     ("#64748b", "#a8a2b3", "#d9c3ad") if color >= 20 else ("#4b5563", "#6b7280", "#9ca3af"))
+    lo = m["low"] if m["low"] is not None else m["sky"]
+    hi, mi = m["high"] or 0, m["mid"] or 0
+    gid = "g%d%d" % (color, int(lo))
+    S = ['<svg class="scene" viewBox="0 0 320 70" role="img" aria-label="sky at the event">'
+         '<defs><linearGradient id="%s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="%s"/>'
+         '<stop offset=".6" stop-color="%s"/><stop offset="1" stop-color="%s"/></linearGradient></defs>'
+         '<rect width="320" height="70" fill="url(#%s)"/>' % (gid, top, mid, low, gid)]
+    if max(hi, mi) >= 25 and lo < 85:
+        for x, y, w in ((30, 12, 90), (150, 20, 110), (220, 9, 70), (70, 27, 60)):
+            S.append('<ellipse cx="%d" cy="%d" rx="%d" ry="2.5" fill="#fff" opacity=".35"/>' % (x + w / 2, y, w / 2))
+    if lo < 85 and not (pl is not None and pl >= 50):
+        S.append('<circle cx="160" cy="52" r="15" fill="#fde68a"/>')
+    if lo >= 85:
+        for x in range(-20, 320, 46):
+            S.append(_cloud(x, -16, 3.2, "#8b93a1"))
+    elif lo >= 10:
+        spots = [(30, 8), (215, 4), (120, 14), (268, 20), (70, 24), (165, 0)]
+        for x, y in spots[:max(1, min(6, int(lo / 14)))]:
+            S.append(_cloud(x, y, 1.9, "#d1d5db"))
+    p = precip_info(m)
+    if p and m["pop"] >= 20:
+        snow = p["kind"] == "snow" or m["temp_avg"] <= 33
+        for i in range(3 + int(m["pop"] / 6)):
+            x, y = (i * 47) % 312 + 4, (i * 23) % 38 + 20
+            S.append(_flake(x, y) if snow else _drop(x, y))
+    if m["fog"]:
+        S.append('<rect y="44" width="320" height="18" fill="#e5e7eb" opacity=".6"/>')
+    tree = "".join(" L%d %d L%d 62" % (x + 4, 62 - 5 - (x * 7) % 9, x + 8) for x in range(0, 320, 8))
+    S.append('<path fill="#111827" d="M0 70 L0 62%s L320 70Z"/></svg>' % tree)
+    return "".join(S)
 
 
 def chart_data(g, now, hours=48):
@@ -1260,7 +1395,7 @@ def chart_data(g, now, hours=48):
                     "gust": g.gust.get(k, g.ws[k]), "wd": g.wd.get(k), "sky": g.sky[k],
                     "pop": g.pop.get(k, 0), "lay": lay,
                     "snow": "snow" in wx or (t <= 33 and g.pop.get(k, 0) >= 30),
-                    "fog": "fog" in wx})
+                    "fog": "fog" in wx, "thunder": g.thunder.get(k, 0)})
     return out
 
 
@@ -1279,15 +1414,16 @@ def meteogram(hrs, events):
     def line(x1, y1, x2, y2, cls):
         S.append('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" class="%s"/>' % (x1, y1, x2, y2, cls))
 
-    # night shading
+    # daylight yellow, night dark
     day = t0.date() - timedelta(days=1)
     sun = []
     while day <= hrs[-1]["time"].date():
         r0, s0 = sun_times(day)
         r1, _ = sun_times(day + timedelta(days=1))
-        a, b = max(X(s0), L), min(X(r1), W - R)
-        if b > a:
-            S.append('<rect x="%.1f" y="38" width="%.1f" height="%d" class="night"/>' % (a, b - a, H - 56))
+        for start, end, cls in ((r0, s0, "daylight"), (s0, r1, "night")):
+            a, b = max(X(start), L), min(X(end), W - R)
+            if b > a:
+                S.append('<rect x="%.1f" y="18" width="%.1f" height="%d" class="%s"/>' % (a, b - a, H - 36, cls))
         day += timedelta(days=1)
         sun += [("sunrise", r0), ("sunset", s0)]
 
@@ -1304,13 +1440,8 @@ def meteogram(hrs, events):
             txt(x, 12, h["time"].strftime("%A"), "day")
         if hr % 6 == 0 and x < W - R - 6:
             txt(x, H - 5, {0: "12a", 6: "6a", 12: "12p", 18: "6p"}[hr])
-        if hr % 6 == 3 and x < W - R - 6:
-            dark = hr < 7 or hr > 17
-            icon = ("\U0001F328" if h["pop"] >= 40 and h["snow"] else "\U0001F327" if h["pop"] >= 50 else
-                    "\U0001F32B" if h["fog"] else
-                    ("\U0001F319" if dark else "\u2600\ufe0f") if h["sky"] < 25 else
-                    ("\U0001F319" if dark else "\u26C5") if h["sky"] < 60 else "\u2601\ufe0f")
-            txt(x, 31, icon, "icon")
+        if hr % 4 == 2 and x < W - R - 10:
+            S.append('<use href="#i-%s" x="%.1f" y="19" width="19" height="19"/>' % (icon_name(h), x - 6))
 
     # temperature
     top, bot = 46, 128
@@ -1378,7 +1509,7 @@ def meteogram(hrs, events):
     txt(L, 381, "Wind mph (blue), gusts (green). Arrows: blowing toward", "lbl", "start")
 
     # sunrise / sunset markers, with color score on the two forecast events
-    scores = {(e["name"], e["when"].date()): e["color"] for e in events}
+    scores = {(e["name"], e["when"].date()): e["color"] for e in events if e["color"] is not None}
     for name, when in sun:
         x = X(when)
         if not (L < x < W - R):
@@ -1397,7 +1528,7 @@ HTML_CSS = """
 --good:#1f7a4d;--ok:#a8740f;--low:#6b7280;--warn:#b42318;--warnbg:#fdecea;--sky:#f7fbff;--cloud:#4b5563}
 @media (prefers-color-scheme:dark){:root{--bg:#12151b;--card:#1b2029;--ink:#e8eaee;--mute:#9aa3b2;
 --line:#2b3340;--accent:#f0a36b;--good:#52c28a;--ok:#e0b052;--low:#8b94a3;--warn:#ff8a7a;--warnbg:#3a1f1c;
---sky:#12203a;--cloud:#c3cad6}}
+--sky:#12203a;--cloud:#c3cad6}.night{fill:#000!important;opacity:.45!important}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);
 font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 main{max-width:720px;margin:0 auto;padding:14px 10px 40px}
@@ -1411,16 +1542,20 @@ font-size:14px;font-weight:600}
 .head{display:flex;gap:10px;align-items:center;font-weight:700}
 .pill{min-width:54px;text-align:center;border-radius:12px;padding:5px 4px;color:#fff;font-weight:700;
 line-height:1.1}.pill small{display:block;font-weight:500;font-size:10px}
-.g{background:var(--good)}.o{background:var(--ok)}.l{background:var(--low)}
+.head{margin-bottom:8px}.h{background:var(--warn)}.g{background:var(--good)}.o{background:var(--ok)}.l{background:var(--low)}
 h3{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin:12px 0 4px}
 table{border-collapse:collapse;width:100%;font-size:14px}td{padding:3px 0;vertical-align:top}
-td:first-child{color:var(--mute);width:92px;padding-right:8px}
+td:first-child{color:var(--mute);width:110px;padding-right:8px}
 .afd p{margin:6px 0;font-size:15px}.small{font-size:12px;color:var(--mute)}
 details summary{cursor:pointer;color:var(--accent);font-size:14px}
 svg text{fill:var(--mute);font-size:9px;font-family:inherit}svg .day{font-size:11px;font-weight:700;fill:var(--ink)}
 svg .lbl,svg .val{paint-order:stroke;stroke:var(--card);stroke-width:3px}svg .val{font-size:10px;font-weight:700;fill:var(--ink)}svg .icon{font-size:13px}svg .lbl{font-size:9px}
 svg .suntx{fill:var(--accent);font-size:8.5px;font-weight:700}
-.night{fill:var(--mute);opacity:.10}.grid{stroke:var(--line);stroke-width:1}
+.night{fill:#0f172a;opacity:.13}.daylight{fill:#facc15;opacity:.17}
+.scene{border-radius:10px;margin:2px 0 8px}.scene path,.scene ellipse,.scene circle{vector-effect:none}
+.strip{display:flex;gap:4px;margin:2px 0 10px}.strip div{flex:1;text-align:center;font-size:11px;color:var(--mute);
+background:rgba(250,204,21,.13);border-radius:10px;padding:6px 0 5px}.strip svg{width:34px;height:34px;margin:0 auto;
+overflow:visible}.strip b{display:block;color:var(--ink);font-size:12px}.grid{stroke:var(--line);stroke-width:1}
 .sun{stroke:var(--accent);stroke-width:1;stroke-dasharray:2 3}
 .temp{fill:none;stroke:#e03e2f;stroke-width:2.2}.feel{fill:none;stroke:#e03e2f;stroke-width:1;stroke-dasharray:3 3}
 .sky{fill:var(--sky);stroke:var(--line)}.cloud{fill:var(--cloud)}.rain{fill:#2f6fed}svg rect.snow{fill:#9b6bd6}
@@ -1437,6 +1572,7 @@ def render_html(doc, url=None):
          '<meta name="viewport" content="width=device-width,initial-scale=1">'
          '<meta name="robots" content="noindex"><title>Photo conditions</title>'
          '<style>%s</style></head><body><main>' % HTML_CSS]
+    H.append(icon_defs())
     H.append("<h1>Photo conditions</h1><p class='sub' id='up' data-t='%d'>%s</p>"
              % (int(doc["now"].timestamp()),
                 e(doc["now"].strftime("Updated %a %b %d, %I:%M %p").replace(" 0", " "))))
@@ -1460,12 +1596,9 @@ def render_html(doc, url=None):
     if svg:
         H.append("<h2>Next 48 hours</h2><div class='card chart'>%s</div>" % svg)
     for c in doc["cards"]:
-        cls = "g" if c["color"] >= 60 else "o" if c["color"] >= 40 else "l"
-        H.append("<div class='card'><div class='head'><div class='pill %s'>%d<small>color</small></div>"
-                 "<div>%s<div class='small'>%s</div></div></div>" % (cls, c["color"], e(c["title"]), e(c["verdict"])))
-        for title, rows in c["parts"]:
-            H.append("<h3>%s</h3>%s" % (e(title), table(rows)))
-        H.append("</div>")
+        H.append("<div class='card'><div class='head'><div class='pill %s'>%s<small>%s</small></div>"
+                 "<div>%s<div class='small'>%s</div></div></div>%s%s</div>"
+                 % (c["cls"], e(c["badge"]), c["small"], e(c["title"]), e(c["sub"]), c["art"], table(c["rows"])))
     H.append("<h2>Times</h2><div class='card'>")
     for head, lines in doc["times"]:
         H.append("<h3>%s</h3><div class='small'>%s</div>"
