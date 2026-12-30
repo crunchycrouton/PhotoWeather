@@ -1,81 +1,70 @@
-PHOTO CONDITIONS - Mon Dec 28, 7:13 PM
+PHOTO CONDITIONS - Tue Dec 29, 8:51 PM
 
 VERDICTS
- SUNRISE tomorrow 7:13 | moment: color 20 (faint color, mostly pale) | after sunrise: fog-diffused glow, dim; wind 9 mph; dry; 43F (feels 38)
- SUNSET tomorrow 4:20 | before sunset: sun and cloud patches, bright; wind 10 mph; dry; 46F (feels 41) | moment: color 34 (faint color, mostly pale)
+ SUNRISE tomorrow 7:13 | moment: color 6 (little or no color expected) | after sunrise: soft overcast, dim; wind 6 mph; dry; 32F (feels 26)
+ SUNSET tomorrow 4:21 | before sunset: sun and cloud patches, moderate; wind 9 mph; dry; 38F (feels 32) | moment: color 86 (EPIC odds)
 
-SUNRISE tomorrow, Tue Dec 29
+SUNRISE tomorrow, Wed Dec 30
  SUNRISE MOMENT (6:38-7:33 AM)
-  Sky color: 20/100, faint color, mostly pale
-  Horizon (ESE): BLOCKED (low cloud 100/98/40% at 25/75/150 km)
-  Light: Fog-diffused glow; shadowless, luminous, very low contrast; dark and gloomy. Tone: blue to pink glow, then deep orange-red at the horizon.
-  Also: backlit fog may glow around the sun
-  Clouds: low gray deck (stratus-like), uniform and heavy; patchy mid-level layers (altocumulus-like), ripple or mackerel texture possible. Low/mid/high 100/55/0%. Base ~400 ft
-  Wind: 8 mph, gusts to 16, from WSW. Trees: leaves and small twigs in constant motion, small branches sway. Water: small waves: no reflections
-  Temp: 42F, feels like 38 (wind chill). Dewpoint 42, spread 0: dew on grass and gear likely
-  Rain: Mostly dry: slight chance (32%) of rain.
-  Atmosphere: fog, saturated (RH 100%), visibility 2.3 mi. Clean air aloft
+  Sky color: 6/100, little or no color expected
+  Horizon (ESE): BLOCKED (low cloud 78/83/100% at 25/75/150 km)
+  Light: Soft overcast; no direct sun: shadowless softbox light; dark and gloomy. Tone: little color: gray to dull pink glow at best.
+  Clouds: low gray deck (stratus-like), uniform and heavy; mid-level gray veil (altostratus-like), sun dimmed. Low/mid/high 98/100/0%. Base ~4,700 ft
+  Wind: 4 mph, gusts to 10, from WNW. Trees: leaves rustle, light twigs move. Water: small waves: no reflections
+  Temp: 31F, feels like 27 (wind chill). Dewpoint 25, spread 6
+  Rain: Mostly dry: slight chance (20%) of snow.
+  Atmosphere: clear air, humid (RH 78%), visibility 9.0 mi. Clean air aloft
  AFTER SUNRISE (7:33-10:13 AM)
-  Light: Fog-diffused glow; shadowless, luminous, very low contrast; ambient dim. Tone: pearly, pastel, low contrast.
-   7:33-8:00 AM  Fog-diffused glow, dark and gloomy, pearly, pastel, low contrast
-   8:00-9:00 AM  Fog-diffused glow, dim, pearly, pastel, low contrast
-   9:00-10:00 AM  Fog-diffused glow, dark and gloomy, pearly, pastel, low contrast
+  Light: Soft overcast; no direct sun: shadowless softbox light; ambient dim. Tone: flat neutral gray-white, slightly cool.
+   7:33-9:00 AM  Soft overcast, dark and gloomy, flat neutral gray-white, slightly cool
+   9:00-10:00 AM  Soft overcast, dim, flat neutral gray-white, slightly cool
    10:00-10:13 AM  Soft overcast, subdued, flat neutral gray-white, slightly cool
-  Also: backlit fog may glow around the sun
   In the woods: dark understory; pines and hemlocks very dark
-  Clouds: low gray deck (stratus-like), uniform and heavy; patchy mid-level layers (altocumulus-like), ripple or mackerel texture possible. Low/mid/high 100/44/0%. Base ~500 ft
-  Wind: 9 mph, gusts to 18, from WSW. Trees: leaves and small twigs in constant motion, small branches sway. Water: small waves: no reflections
-  Temp: 43F, feels like 38 (wind chill). Dewpoint 42, spread 1: dew on grass and gear likely
-  Rain: Mostly dry: slight chance (17%) of rain.
-  Atmosphere: fog, saturated (RH 95%), visibility 2.3 mi. Clean air aloft
-  Ground: wet from recent rain (0.53 in in 12 h): glossy leaves, dark trunks, saturated color; dewy
- Places: woods or open ground: no standout choice
+  Clouds: low gray deck (stratus-like), uniform and heavy; mid-level gray veil (altostratus-like), sun dimmed. Low/mid/high 89/97/0%. Base ~2,700 ft
+  Wind: 6 mph (5-8), gusts to 16, from WNW. Trees: leaves and small twigs in constant motion, small branches sway. Water: small waves: no reflections
+  Temp: 32F, feels like 26 (wind chill). Dewpoint 26, spread 6
+  Rain: Mostly dry: slight chance (20%) of snow.
+  Atmosphere: clear air, humid (RH 79%), visibility 8.5 mi. Clean air aloft
+  Ground: fresh snow possible on the ground and branches
+ Places: open fields and meadows (frost forms in open ground); woods interior, hemlock and pine groves, streams (even light)
 
-SUNSET tomorrow, Tue Dec 29
- SUNSET MOMENT (3:50-4:55 PM)
-  Sky color: 34/100, faint color, mostly pale
-  Horizon (WSW): BLOCKED (low cloud 27/96/100% at 25/75/150 km)
-  Light: Filtered sun; medium-soft shadows; subdued. Tone: orange-red, then pink and violet afterglow, then blue.
-  Also: wet surfaces glisten; clearing-storm light: fast-changing, rich color, hard-edged shafts
-  Clouds: a few small low puffs; scattered mid-level patches. Low/mid/high 22/20/0%. Base ~3,000 ft
-  Wind: 10 mph, gusts to 21, from WSW. Trees: leaves and small twigs in constant motion, small branches sway. Water: small waves: no reflections
-  Temp: 45F, feels like 40 (wind chill). Dewpoint 35, spread 10
-  Rain: Dry (chance 2%).
-  Atmosphere: clear air, comfortable (RH 68%), visibility 9.0 mi. Clean air aloft
- BEFORE SUNSET (1:20-3:50 PM)
-  Light: Sun and cloud patches; light and shadow swap as clouds pass: contrast shifts constantly; ambient bright. Tone: warm yellow-gold.
-   1:20-2:00 PM  Sun and cloud patches, moderate, slightly warm
-   2:00-3:00 PM  Hard direct sun, bright, warm yellow-gold
-   3:00-3:50 PM  Sun and cloud patches, moderate, warm yellow-gold
-  Also: moving patches of low warm light across the land; possible light shafts through cloud gaps; wet surfaces glisten; clearing-storm light: fast-changing, rich color, hard-edged shafts
-  In the woods: high-contrast dappled light, bright highlights and dark pockets
-  Clouds: scattered puffy low clouds (cumulus). Low/mid/high 37/0/0%. Base ~2,700 ft
-  Wind: 10 mph, gusts to 21, from W. Trees: leaves and small twigs in constant motion, small branches sway. Water: choppy: no reflections
-  Temp: 46F, feels like 41 (wind chill). Dewpoint 37, spread 9
-  Rain: Dry (chance 4%).
-  Atmosphere: clear air, comfortable (RH 72%), visibility 9.0 mi. Clean air aloft
-  Ground: wet from recent rain (0.19 in in 12 h): glossy leaves, dark trunks, saturated color
- Places: open ridgelines, fields and stone walls with low side light
+SUNSET tomorrow, Wed Dec 30
+ SUNSET MOMENT (3:51-4:56 PM)
+  Sky color: 86/100, EPIC odds: strong color likely
+  Horizon (WSW): clear (low cloud 21/7/0% at 25/75/150 km)
+  Light: Mostly filtered light; weak, soft shadows; dim. Tone: orange-red, then pink and violet afterglow, then blue.
+  Clouds: mid-level gray veil (altostratus-like), sun dimmed; thin streaky high cloud (cirrus). Low/mid/high 7/100/61%. Models disagree: NWS says 47% total, layers imply ~100%
+  Wind: 9 mph, gusts to 20, from WNW. Trees: leaves and small twigs in constant motion, small branches sway. Water: small waves: no reflections
+  Temp: 38F, feels like 32 (wind chill). Dewpoint 24, spread 14
+  Rain: Dry (chance 6%).
+  Atmosphere: clear air, comfortable (RH 57%), visibility 9.0 mi. Clean air aloft
+ BEFORE SUNSET (1:21-3:51 PM)
+  Light: Sun and cloud patches; light and shadow swap as clouds pass: contrast shifts constantly; ambient moderate. Tone: warm yellow-gold.
+   1:21-2:00 PM  Sun and cloud patches, moderate, slightly warm
+   2:00-3:00 PM  Sun and cloud patches, bright, warm yellow-gold
+   3:00-3:51 PM  Mostly filtered light, subdued, flat neutral gray-white, slightly cool
+  Also: moving patches of low warm light across the land
+  In the woods: patchy highlights, moderate contrast
+  Clouds: scattered puffy low clouds (cumulus); patchy mid-level layers (altocumulus-like), ripple or mackerel texture possible. Low/mid/high 37/33/9%. Base ~6,500 ft
+  Wind: 9 mph, gusts to 20, from WNW. Trees: leaves and small twigs in constant motion, small branches sway. Water: small waves: no reflections
+  Temp: 38F, feels like 32 (wind chill). Dewpoint 25, spread 13
+  Rain: Dry (chance 13%).
+  Atmosphere: clear air, comfortable (RH 59%), visibility 9.0 mi. Clean air aloft
+  Ground: dry
+ Places: open overlook or hilltop with a clear view toward the WSW
 
 WATCHES
- FOG WATCH (high, 80): rain/woods fog near tomorrow sunrise. Gap 0.0F, wind 8 mph.
- CLEARING STORM before sunset tomorrow: 0.10 in of rain just ended, pressure rising 5.0 hPa in 6 h. Clearing skies and clean air often give the best light, with clouds changing fast.
-
-PRESSURE AND PATTERN
- Overall: unsettled at sunrise, then clearing after a storm by sunset.
- At sunrise (unsettled): Showers and fast-changing light. Dramatic breaks in the clouds are possible.
- At sunset (clearing after a storm): The sky breaks up from the west with fast-changing light and shafts of sun. The air turns clean and dry, so colors look crisp. Wind is gusty from the northwest at first, then settles. Often the best light of the week, though low-cloud scraps may hang around early.
- The storm bottoms out near Tue 4 AM, then the barometer rises and the sky clears.
- Air: mild, humid air from the south or west, so more cloud, and rain if a front is near.
+ CHANGE SIGNAL (improving): upper wind is 65 deg counter-clockwise of the surface wind. The crossed-winds rule says clearing is more likely than worsening.
+ SNOW in the forecast.
 
 RIGHT NOW (observed)
- KOWD at 6:20 PM: 46F, dewpoint 45, vis 1.3 mi, clouds OVC 1300 ft, 998 hPa
- Heavy Rain and Fog/Mist
+ KOWD at 8:30 PM: 37F, dewpoint 25, wind 9 mph from W, vis 10.0 mi, clouds SCT 3400 ft, 1008 hPa
+ Partly Cloudy
 
 FORECAST DISCUSSION
- NWS Boston/Norton forecast discussion (issued Mon 3:22 PM), verbatim:
- - Improving/drying weather Tuesday, along with blustery west winds. A period of light snow possible (mix of light snow/rain over Cape Cod & Islands) late Tue night into Wed AM.
- - Next chance for rain/snow showers early Wednesday morning and Wednesday, but likely not a washout.
+ NWS Boston/Norton forecast discussion (issued Tue 6:34 PM), verbatim:
+ - Other than a period of light snow or flurries Wednesday morning, dry weather prevails, along with seasonably cold temperatures.
+ - Next chance of meaningful precip will be around Saturday, with a chance of rain and/or snow
 
 TIMES
  Sunrise tomorrow 7:13 (sun toward ESE, 121 deg)
@@ -83,10 +72,10 @@ TIMES
   Pre-sunrise glow 6:53-7:13
   Golden light until 7:58
   Sun clears trees and hills ~8:42
- Sunset tomorrow 4:20 (sun toward WSW, 239 deg)
-  Sun sinks to tree and hill height ~2:51
-  Golden light from 3:35
-  Afterglow 4:20-4:40 (color often peaks 10-20 min after sunset)
-  Blue hour 4:40-5:04
+ Sunset tomorrow 4:21 (sun toward WSW, 239 deg)
+  Sun sinks to tree and hill height ~2:52
+  Golden light from 3:36
+  Afterglow 4:21-4:41 (color often peaks 10-20 min after sunset)
+  Blue hour 4:41-5:05
 
 Data: NWS ok, cloud layers ok, horizon check ok, pressure/upper wind ok, aerosols ok, live obs ok, discussion ok
