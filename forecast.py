@@ -975,6 +975,7 @@ def build(grid_json, layers, now, events, extras=None, path=None, aq=None, obs=N
     doc = {"sample": sample, "now": now, "verdicts": [], "events": [], "watches": [],
            "pressure": [], "obs": [], "afd": [], "times": [], "data": ""}
     scored, mets, clearing, marks_all = [], [], None, []
+    doc["chart"], doc["cards"], doc["page_watches"] = chart_data(g, now), [], []
 
     for name, when in events:
         az = sun_pos(when)[1]
@@ -1050,6 +1051,19 @@ def build(grid_json, layers, now, events, extras=None, path=None, aq=None, obs=N
             "places": places})
         marks_all.append((name, when, sun_marks(name, when.date()), az))
 
+        now_rows = card_rows(mm, mo_prof, pl)
+        at_sun = ("At %s" % name, now_rows)
+        around = ("%s: what's different" % plabel.capitalize(), changes(now_rows, card_rows(pm_, pm_prof)))
+        verdict = color_words(color).split(":")[0]
+        verdict = verdict[0].upper() + verdict[1:]
+        if color >= 40 and not (pl is not None and pl >= 50):
+            verdict += ". Worth an open view toward the %s" % d
+            if mm["wind"] <= 6: verdict += ", ideally over water"
+        if fogish: verdict += ". Possible fog: low meadows and water edges"
+        doc["cards"].append({"name": name, "when": when, "color": color, "verdict": verdict,
+                             "title": "%s %s %s" % (name.capitalize(), day_word(when, now), clock(when)),
+                             "parts": [at_sun, around]})
+
     # watches
     watches = []
     fog = 0
@@ -1087,7 +1101,21 @@ def build(grid_json, layers, now, events, extras=None, path=None, aq=None, obs=N
     if any(m["snow"] for m in mets): watches.append("SNOW in the forecast.")
     if any(m["thunder"] >= 30 for m in mets): watches.append("THUNDER chance 30%+ in the window.")
     doc["watches"] = watches
-    doc["pressure"] = pressure_section(extras, events)
+    pw = doc["page_watches"]
+    if sunrise and fog >= 35:
+        pw.append("Fog %s around %s sunrise." % ("likely" if fog >= 55 else "possible", day_word(sunrise[1], now)))
+    if sunrise and frost >= 25 and mf["wind"] < 4 and mf["sky"] < 50:
+        pw.append("Frost likely by sunrise, low %dF." % round(mf["temp_min"]))
+    if clearing:
+        pw.append("Storm clearing around %s: light can be excellent." % clearing[0])
+    if gmax >= 25 or wind >= 15:
+        pw.append("Windy: gusts to %d mph." % round(max(gmax, wind)))
+    snowy = [m["pop"] for m in mets if m["snow"]]
+    if snowy:
+        pw.append("Snow possible (%d%% chance)." % max(snowy))
+    if any(m["thunder"] >= 30 for m in mets):
+        pw.append("Thunder possible.")
+    doc["pressure"] = []                      # barometer-only text contradicted the cloud forecast
     doc["obs"] = obs_lines(obs, now)
     doc["afd"] = afd_excerpt(afd)
 
@@ -1160,87 +1188,294 @@ def render_short(doc, url=None):
     return "\n".join(L)
 
 
+# ---------- web page ----------
+def sky_plain(m):
+    """One plain sentence for the sky. No percentages or heights."""
+    lo, mi, hi = m["low"], m["mid"], m["high"]
+    if lo is None:
+        k = m["sky"]
+        return ("Clear" if k < 10 else "A few clouds" if k < 30 else "Partly cloudy" if k < 55
+                else "Mostly cloudy" if k < 85 else "Overcast")
+    if lo >= 85: return "Solid low gray overcast"
+    if lo >= 50: return "Mostly low cloud with some breaks"
+    top = ("a gray veil higher up, sun dimmed" if mi >= 70 else "patchy textured cloud higher up" if mi >= 30
+           else "a thin white veil" if hi >= 70 else "thin wispy high cloud" if hi >= 25 else "")
+    if lo >= 20: return "Scattered puffy clouds" + (" with " + top if top else "")
+    if top: return top[0].upper() + top[1:]
+    return "Clear" if max(lo, mi, hi) < 10 else "Nearly clear"
+
+
+def card_rows(m, prof, pl=None, aq_k=None):
+    """(label, text) rows for one window. Rain and air rows only when there is something to say."""
+    leaves, water = wind_effects(m["wind"], m["gust"])
+    light = "%s, %s" % (prof["kind"], prof["bright"])
+    if prof["special"]:
+        sp = "; ".join(prof["special"]); light += ". " + sp[0].upper() + sp[1:]
+    rows = [("Light", light), ("Sky", sky_plain(m)),
+            ("Wind", "%d mph, gusts %d. %s. Water: %s" % (round(m["wind"]), round(m["gust"] or m["wind"]),
+                                                          leaves[0].upper() + leaves[1:], water)),
+            ("Temp", "%dF, feels like %d" % (round(m["temp_avg"]), round(m["app_avg"])))]
+    p = precip_info(m)
+    if p and m["pop"] >= 20:
+        kind = "snow" if p["kind"] == "rain" and m["temp_avg"] <= 33 else p["kind"]
+        rows.append(("Rain/snow", "%d%% chance of %s %s" % (m["pop"], p["intensity"], kind)))
+    if m["fog"] or (m["vis_min"] is not None and m["vis_min"] < 5):
+        rows.append(("Air", "Fog" if m["vis_min"] is not None and m["vis_min"] < 1 else "Mist or haze"))
+    if pl is not None:
+        rows.append(("Toward the sun", "Open: light can get in under the clouds" if pl < 20 else
+                     "Partly blocked by cloud in the distance" if pl < 50 else
+                     "Blocked by cloud in the distance"))
+    return rows
+
+
+def changes(base, other):
+    """Rows of `other` that meaningfully differ from `base`, so nothing is said twice."""
+    a, b = dict(base), dict(other)
+    num = lambda t: int("".join(c for c in t.split(",")[0].split("%")[0] if c.isdigit() or c == "-"))
+    out = []
+    for label, text in other:
+        old = a.get(label)
+        if old is None: out.append((label, text))
+        elif label == "Wind":
+            if text.split(". ", 1)[1] != old.split(". ", 1)[1]: out.append((label, text))
+        elif label == "Temp":
+            if abs(num(text) - num(old)) >= 5: out.append((label, text))
+        elif label == "Rain/snow":
+            if abs(num(text) - num(old)) >= 15: out.append((label, text))
+        elif text != old: out.append((label, text))
+    for label in ("Rain/snow", "Air"):
+        if label in a and label not in b: out.append((label, "None" if label == "Rain/snow" else "Clear"))
+    return out or [("", "About the same")]
+
+
+def chart_data(g, now, hours=48):
+    out = []
+    for k in hour_keys(now, hours):
+        if k not in g.t or k not in g.ws or k not in g.sky:
+            continue
+        lay = g.layers.get(k)
+        wx = json.dumps(g.wx.get(k)).lower()
+        t = g.t[k]
+        out.append({"time": k.astimezone(TZ), "t": t, "feel": g.app.get(k, t), "wind": g.ws[k],
+                    "gust": g.gust.get(k, g.ws[k]), "wd": g.wd.get(k), "sky": g.sky[k],
+                    "pop": g.pop.get(k, 0), "lay": lay,
+                    "snow": "snow" in wx or (t <= 33 and g.pop.get(k, 0) >= 30),
+                    "fog": "fog" in wx})
+    return out
+
+
+def meteogram(hrs, events):
+    """Inline SVG chart: icons, temperature, clouds by height, rain/snow chance, wind."""
+    if len(hrs) < 6:
+        return ""
+    W, L, R = 360, 30, 6
+    t0 = hrs[0]["time"]
+    span = (hrs[-1]["time"] - t0).total_seconds() / 3600 + 1
+    X = lambda dt: L + (W - L - R) * (dt - t0).total_seconds() / 3600 / span
+    bw = (W - L - R) / span
+    S, H = [], 430
+    def txt(x, y, s, cls="ax", anchor="middle"):
+        S.append('<text x="%.1f" y="%.1f" class="%s" text-anchor="%s">%s</text>' % (x, y, cls, anchor, s))
+    def line(x1, y1, x2, y2, cls):
+        S.append('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" class="%s"/>' % (x1, y1, x2, y2, cls))
+
+    # night shading
+    day = t0.date() - timedelta(days=1)
+    sun = []
+    while day <= hrs[-1]["time"].date():
+        r0, s0 = sun_times(day)
+        r1, _ = sun_times(day + timedelta(days=1))
+        a, b = max(X(s0), L), min(X(r1), W - R)
+        if b > a:
+            S.append('<rect x="%.1f" y="38" width="%.1f" height="%d" class="night"/>' % (a, b - a, H - 56))
+        day += timedelta(days=1)
+        sun += [("sunrise", r0), ("sunset", s0)]
+
+    for name, when in sun:
+        if L < X(when) < W - R:
+            line(X(when), 40, X(when), 388, "sun")
+
+    # day names, hour ticks, weather icons
+    for h in hrs:
+        hr, x = h["time"].hour, X(h["time"])
+        if hr == 0:
+            line(x, 4, x, H - 18, "grid")
+        if hr == 12 and L + 12 < x < W - 20:
+            txt(x, 12, h["time"].strftime("%A"), "day")
+        if hr % 6 == 0 and x < W - R - 6:
+            txt(x, H - 5, {0: "12a", 6: "6a", 12: "12p", 18: "6p"}[hr])
+        if hr % 6 == 3 and x < W - R - 6:
+            dark = hr < 7 or hr > 17
+            icon = ("\U0001F328" if h["pop"] >= 40 and h["snow"] else "\U0001F327" if h["pop"] >= 50 else
+                    "\U0001F32B" if h["fog"] else
+                    ("\U0001F319" if dark else "\u2600\ufe0f") if h["sky"] < 25 else
+                    ("\U0001F319" if dark else "\u26C5") if h["sky"] < 60 else "\u2601\ufe0f")
+            txt(x, 31, icon, "icon")
+
+    # temperature
+    top, bot = 46, 128
+    vals = [h["t"] for h in hrs] + [h["feel"] for h in hrs]
+    lo, hi = min(vals) - 3, max(vals) + 5
+    Y = lambda v: bot - (bot - top) * (v - lo) / (hi - lo)
+    step = 5 if hi - lo <= 25 else 10
+    v = math.ceil(lo / step) * step
+    while v <= hi:
+        line(L, Y(v), W - R, Y(v), "grid"); txt(L - 3, Y(v) + 3, "%d\u00b0" % v, "ax", "end")
+        v += step
+    for key, cls in (("feel", "feel"), ("t", "temp")):
+        S.append('<polyline class="%s" points="%s"/>' % (
+            cls, " ".join("%.1f,%.1f" % (X(h["time"]), Y(h[key])) for h in hrs)))
+    for d in sorted({h["time"].date() for h in hrs}):
+        same = [h for h in hrs if h["time"].date() == d]
+        if len(same) < 12:
+            continue
+        for h in (max(same, key=lambda x: x["t"]), min(same, key=lambda x: x["t"])):
+            txt(min(max(X(h["time"]), L + 10), W - 14), Y(h["t"]) - 4, "%d\u00b0" % round(h["t"]), "val")
+    txt(L, 138, "Temperature (solid), feels like (dashed)", "lbl", "start")
+
+    # clouds by height
+    has = all(h["lay"] for h in hrs)
+    bands = [("High", 2), ("Mid", 1), ("Low", 0)] if has else [("All", None)]
+    y = 146
+    bh = 20 if has else 60
+    for name, i in bands:
+        S.append('<rect x="%d" y="%d" width="%d" height="%d" class="sky"/>' % (L, y, W - L - R, bh - 1))
+        for h in hrs:
+            pct = h["sky"] if i is None else h["lay"][i]
+            if pct >= 8:
+                S.append('<rect x="%.2f" y="%d" width="%.2f" height="%d" class="cloud" opacity="%.2f"/>'
+                         % (X(h["time"]), y, bw + .3, bh - 1, min(pct, 100) / 100 * .95))
+        txt(L - 3, y + bh / 2 + 3, name, "ax", "end")
+        y += bh
+    txt(L, 216, "Clouds: solid = overcast, empty = open sky", "lbl", "start")
+
+    # rain / snow chance
+    top, bot = 224, 270
+    for p in (50, 100):
+        yy = bot - (bot - top) * p / 100
+        line(L, yy, W - R, yy, "grid"); txt(L - 3, yy + 3, "%d%%" % p, "ax", "end")
+    line(L, bot, W - R, bot, "grid")
+    for h in hrs:
+        if h["pop"] >= 5:
+            hh = (bot - top) * h["pop"] / 100
+            S.append('<rect x="%.2f" y="%.1f" width="%.2f" height="%.1f" class="%s"/>'
+                     % (X(h["time"]), bot - hh, max(bw - 1, 1), hh, "snow" if h["snow"] else "rain"))
+    txt(L, 281, "Chance of rain (blue) or snow (purple)", "lbl", "start")
+
+    # wind
+    top, bot = 306, 370
+    wmax = max(20, math.ceil(max(h["gust"] for h in hrs) / 10) * 10)
+    Yw = lambda v: bot - (bot - top) * v / wmax
+    for v in range(0, wmax + 1, 10 if wmax <= 40 else 20):
+        line(L, Yw(v), W - R, Yw(v), "grid"); txt(L - 3, Yw(v) + 3, "%d" % v, "ax", "end")
+    for key, cls in (("gust", "gust"), ("wind", "wind")):
+        S.append('<polyline class="%s" points="%s"/>' % (
+            cls, " ".join("%.1f,%.1f" % (X(h["time"]), Yw(h[key])) for h in hrs)))
+    for h in hrs:
+        if h["time"].hour % 4 == 2 and h["wd"] is not None:      # arrow points where the wind is going
+            S.append('<path class="arrow" transform="translate(%.1f,296) rotate(%d)" '
+                     'd="M0,-6 L3.5,0 L1,0 L1,6 L-1,6 L-1,0 L-3.5,0Z"/>' % (X(h["time"]), (h["wd"] + 180) % 360))
+    txt(L, 381, "Wind mph (blue), gusts (green). Arrows: blowing toward", "lbl", "start")
+
+    # sunrise / sunset markers, with color score on the two forecast events
+    scores = {(e["name"], e["when"].date()): e["color"] for e in events}
+    for name, when in sun:
+        x = X(when)
+        if not (L < x < W - R):
+            continue
+        c = scores.get((name, when.date()))
+        lab = "\u25b2" if name == "sunrise" else "\u25bc"
+        txt(x, 398, "%s %s" % (lab, clock(when)), "suntx")
+        if c is not None:
+            txt(x, 409, "color %d" % c, "suntx")
+    return ('<svg viewBox="0 0 %d %d" role="img" aria-label="48 hour forecast chart">%s</svg>'
+            % (W, H, "".join(S)))
+
+
 HTML_CSS = """
 :root{--bg:#f4f1ea;--card:#fff;--ink:#1d2430;--mute:#667085;--line:#e3ded2;--accent:#b4531c;
---good:#1f7a4d;--ok:#a8740f;--low:#6b7280;--warn:#b42318;--warnbg:#fdecea}
+--good:#1f7a4d;--ok:#a8740f;--low:#6b7280;--warn:#b42318;--warnbg:#fdecea;--sky:#f7fbff;--cloud:#4b5563}
 @media (prefers-color-scheme:dark){:root{--bg:#12151b;--card:#1b2029;--ink:#e8eaee;--mute:#9aa3b2;
---line:#2b3340;--accent:#f0a36b;--good:#52c28a;--ok:#e0b052;--low:#8b94a3;--warn:#ff8a7a;--warnbg:#3a1f1c}}
+--line:#2b3340;--accent:#f0a36b;--good:#52c28a;--ok:#e0b052;--low:#8b94a3;--warn:#ff8a7a;--warnbg:#3a1f1c;
+--sky:#12203a;--cloud:#c3cad6}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);
 font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-main{max-width:720px;margin:0 auto;padding:14px 12px 40px}
-h1{font-size:20px;margin:6px 0 2px}h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;
-color:var(--mute);margin:22px 4px 8px}
-.sub{color:var(--mute);font-size:13px;margin:0 0 10px}
+main{max-width:720px;margin:0 auto;padding:14px 10px 40px}
+h1{font-size:20px;margin:6px 4px 2px}h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;
+color:var(--mute);margin:20px 4px 8px}
+.sub{color:var(--mute);font-size:13px;margin:0 4px 10px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0}
-.v{display:flex;gap:12px;align-items:flex-start}.v .t{flex:1}
-.v b{display:block;font-size:15px}.v span{display:block;font-size:14px;color:var(--mute);margin-top:2px}
-.pill{min-width:56px;text-align:center;border-radius:12px;padding:6px 4px;color:#fff;font-weight:700;
-line-height:1.1}.pill small{display:block;font-weight:500;font-size:10px;opacity:.9}
-.g{background:var(--good)}.o{background:var(--ok)}.l{background:var(--low)}
+.chart{padding:6px 4px}svg{width:100%;height:auto;display:block}
 .watch{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:10px 12px;margin:8px 0;
 font-size:14px;font-weight:600}
-details{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:10px 0;overflow:hidden}
-summary{cursor:pointer;padding:12px 14px;font-weight:700;list-style:none}
-summary::-webkit-details-marker{display:none}summary span{color:var(--mute);font-weight:500;font-size:13px}
-.rows{padding:0 14px 12px}.row{padding:8px 0;border-top:1px solid var(--line)}
-.row b{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
-.hours{margin:4px 0 0;padding:0;list-style:none;font-size:14px}.hours li{padding:3px 0}
-.places{font-size:14px;padding:10px 14px;border-top:1px solid var(--line);background:rgba(127,127,127,.06)}
-blockquote{margin:0;padding:0 0 0 10px;border-left:3px solid var(--accent);font-size:14px}
-blockquote p{margin:8px 0}.small{font-size:13px;color:var(--mute)}
-ul.plain{margin:0;padding-left:18px}ul.plain li{margin:4px 0}
+.head{display:flex;gap:10px;align-items:center;font-weight:700}
+.pill{min-width:54px;text-align:center;border-radius:12px;padding:5px 4px;color:#fff;font-weight:700;
+line-height:1.1}.pill small{display:block;font-weight:500;font-size:10px}
+.g{background:var(--good)}.o{background:var(--ok)}.l{background:var(--low)}
+h3{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin:12px 0 4px}
+table{border-collapse:collapse;width:100%;font-size:14px}td{padding:3px 0;vertical-align:top}
+td:first-child{color:var(--mute);width:92px;padding-right:8px}
+.afd p{margin:6px 0;font-size:15px}.small{font-size:12px;color:var(--mute)}
+details summary{cursor:pointer;color:var(--accent);font-size:14px}
+svg text{fill:var(--mute);font-size:9px;font-family:inherit}svg .day{font-size:11px;font-weight:700;fill:var(--ink)}
+svg .lbl,svg .val{paint-order:stroke;stroke:var(--card);stroke-width:3px}svg .val{font-size:10px;font-weight:700;fill:var(--ink)}svg .icon{font-size:13px}svg .lbl{font-size:9px}
+svg .suntx{fill:var(--accent);font-size:8.5px;font-weight:700}
+.night{fill:var(--mute);opacity:.10}.grid{stroke:var(--line);stroke-width:1}
+.sun{stroke:var(--accent);stroke-width:1;stroke-dasharray:2 3}
+.temp{fill:none;stroke:#e03e2f;stroke-width:2.2}.feel{fill:none;stroke:#e03e2f;stroke-width:1;stroke-dasharray:3 3}
+.sky{fill:var(--sky);stroke:var(--line)}.cloud{fill:var(--cloud)}.rain{fill:#2f6fed}svg rect.snow{fill:#9b6bd6}
+.wind{fill:none;stroke:#3b82f6;stroke-width:2}.gust{fill:none;stroke:#2f8f83;stroke-width:1.3}
+.arrow{fill:var(--ink)}
 """
 
 
 def render_html(doc, url=None):
     from html import escape as e
-    def badge(c):
-        cls = "g" if c >= 60 else "o" if c >= 40 else "l"
-        return '<div class="pill %s">%d<small>color</small></div>' % (cls, c)
+    def table(rows):
+        return "<table>%s</table>" % "".join("<tr><td>%s</td><td>%s</td></tr>" % (e(a), e(b)) for a, b in rows)
     H = ['<!doctype html><html lang="en"><head><meta charset="utf-8">'
          '<meta name="viewport" content="width=device-width,initial-scale=1">'
          '<meta name="robots" content="noindex"><title>Photo conditions</title>'
          '<style>%s</style></head><body><main>' % HTML_CSS]
-    H.append("<h1>Photo conditions</h1><p class='sub'>%s<br>Norfolk, MA. Reload for the latest run.</p>"
-             % e(doc["now"].strftime("Updated %a %b %d, %I:%M %p").replace(" 0", " ")))
+    H.append("<h1>Photo conditions</h1><p class='sub' id='up' data-t='%d'>%s</p>"
+             % (int(doc["now"].timestamp()),
+                e(doc["now"].strftime("Updated %a %b %d, %I:%M %p").replace(" 0", " "))))
     if doc["sample"]:
         H.append('<div class="watch">SAMPLE DATA (%s): not a real forecast</div>' % e(doc["sample"]))
-    for w in doc["watches"]:
+    afd = doc["afd"]
+    H.append("<h2>Forecast discussion</h2><div class='card afd'>")
+    if afd:
+        paras = [x.lstrip("- ") for x in afd[1:]]
+        H.append("".join("<p>%s</p>" % e(x) for x in paras[:2]))
+        if paras[2:]:
+            H.append("<details><summary>More</summary>%s</details>"
+                     % "".join("<p>%s</p>" % e(x) for x in paras[2:]))
+        H.append("<div class='small'>%s</div>" % e(afd[0].rstrip(":")))
+    else:
+        H.append("<p>Not available on this run.</p>")
+    H.append("</div>")
+    for w in doc["page_watches"]:
         H.append('<div class="watch">%s</div>' % e(w))
-    H.append("<h2>At a glance</h2>")
-    for v in doc["verdicts"]:
-        order = ([("Moment", v["moment"]), (v["stretch_label"].capitalize(), v["stretch"])]
-                 if v["name"] == "sunrise" else
-                 [(v["stretch_label"].capitalize(), v["stretch"]), ("Moment", v["moment"])])
-        H.append('<div class="card v">%s<div class="t"><b>%s</b>%s</div></div>' % (
-            badge(v["color"]), e(v["head"]),
-            "".join("<span><b style='display:inline;font-size:14px;color:var(--ink)'>%s:</b> %s</span>"
-                    % (e(a), e(b)) for a, b in order)))
-    for ev in doc["events"]:
-        H.append("<h2>%s</h2>" % e(ev["head"]))
-        for i, part in enumerate((ev["moment"], ev["stretch"])):
-            H.append('<details%s><summary>%s <span>%s</span></summary><div class="rows">'
-                     % (" open", e(part["title"].title()), e(part["span"])))
-            for label, text in part["rows"]:
-                if label == "_hours":
-                    H.append('<ul class="hours">%s</ul>' % "".join("<li>%s</li>" % e(x.strip()) for x in text))
-                else:
-                    H.append('<div class="row"><b>%s</b>%s</div>' % (e(label), e(text)))
-            H.append("</div></details>")
-        H.append('<div class="card places"><b>Places:</b> %s</div>' % e("; ".join(ev["places"])))
-    if doc["pressure"]:
-        H.append("<h2>Pressure and pattern</h2><div class='card'><ul class='plain'>%s</ul></div>"
-                 % "".join("<li>%s</li>" % e(x) for x in doc["pressure"]))
-    if doc["obs"]:
-        H.append("<h2>Right now (observed)</h2><div class='card'>%s</div>"
-                 % "<br>".join(e(x) for x in doc["obs"]))
-    if doc["afd"]:
-        H.append("<h2>Forecast discussion</h2><div class='card'><div class='small'>%s</div><blockquote>%s</blockquote></div>"
-                 % (e(doc["afd"][0]), "".join("<p>%s</p>" % e(x) for x in doc["afd"][1:])))
+    svg = meteogram(doc["chart"], doc["cards"])
+    if svg:
+        H.append("<h2>Next 48 hours</h2><div class='card chart'>%s</div>" % svg)
+    for c in doc["cards"]:
+        cls = "g" if c["color"] >= 60 else "o" if c["color"] >= 40 else "l"
+        H.append("<div class='card'><div class='head'><div class='pill %s'>%d<small>color</small></div>"
+                 "<div>%s<div class='small'>%s</div></div></div>" % (cls, c["color"], e(c["title"]), e(c["verdict"])))
+        for title, rows in c["parts"]:
+            H.append("<h3>%s</h3>%s" % (e(title), table(rows)))
+        H.append("</div>")
     H.append("<h2>Times</h2><div class='card'>")
     for head, lines in doc["times"]:
-        H.append("<b>%s</b><ul class='plain'>%s</ul>" % (e(head), "".join("<li>%s</li>" % e(x) for x in lines)))
-    H.append("</div><p class='small'>%s</p></main></body></html>" % e(doc["data"]))
+        H.append("<h3>%s</h3><div class='small'>%s</div>"
+                 % (e(re.sub(r" \(sun toward.*\)", "", head)), "<br>".join(e(x) for x in lines)))
+    H.append("</div>")
+    if "MISSING" in doc["data"]:
+        H.append("<p class='small'>%s</p>" % e(doc["data"]))
+    H.append("<script>var u=document.getElementById('up'),h=(Date.now()/1000-u.dataset.t)/3600;"
+             "if(h>5){u.className='watch';u.textContent+=' \\u2014 '+Math.round(h)+' hours old';}</script>")
+    H.append("</main></body></html>")
     return "".join(H)
 
 
@@ -1317,6 +1552,8 @@ def append_log(path, row):
         rows = [header]
     elif len(rows[0]) < len(header):                       # upgrade an older 4-column log
         rows = [header] + [r + [""] * (len(header) - len(r)) for r in rows[1:]]
+    if any(r and r[0] == row[0] for r in rows[1:]):        # one row per target date (first run wins)
+        return
     rows.append(row)
     with open(path, "w", newline="") as fh:
         csv.writer(fh).writerows(rows)
