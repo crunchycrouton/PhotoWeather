@@ -1,16 +1,16 @@
-PHOTO CONDITIONS - Thu Dec 31, 6:46 PM
+PHOTO CONDITIONS - Thu Dec 31, 8:53 PM
 
 VERDICTS
- SUNRISE tomorrow 7:13 | moment: color 31 (faint color, mostly pale) | after sunrise: hard direct sun, bright; wind 2 mph; dry; 28F (feels 28)
+ SUNRISE tomorrow 7:13 | moment: color 28 (faint color, mostly pale) | after sunrise: hard direct sun, bright; wind 2 mph; dry; 28F (feels 28)
  SUNSET tomorrow 4:22 | before sunset: hard direct sun, bright; wind 1 mph; dry; 42F (feels 42) | moment: color 24 (faint color, mostly pale)
 
 SUNRISE tomorrow, Fri Jan 1
  SUNRISE MOMENT (6:38-7:33 AM)
-  Sky color: 31/100, faint color, mostly pale
-  Horizon (ESE): clear (low cloud 0/1/7% at 25/75/150 km)
+  Sky color: 28/100, faint color, mostly pale
+  Horizon (ESE): clear (low cloud 0/0/8% at 25/75/150 km)
   Light: Low golden sun; long, crisp shadows, strong side light; subdued. Tone: blue to pink glow, then deep orange-red at the horizon.
   Also: low sun on frost: sparkle
-  Clouds: clear sky. Low/mid/high 0/6/0%
+  Clouds: clear sky. Low/mid/high 0/3/0%
   Wind: 2 mph, gusts to 7, from WNW. Trees: leaves rustle, light twigs move. Water: light ripples: soft, broken reflections
   Temp: 24F, feels about the same. Dewpoint 18, spread 6
   Rain: Dry (chance 0%).
@@ -18,11 +18,11 @@ SUNRISE tomorrow, Fri Jan 1
  AFTER SUNRISE (7:33-10:13 AM)
   Light: Hard direct sun; crisp, high-contrast shadows; ambient bright. Tone: warm yellow-gold.
    7:33-8:00 AM  Low golden sun, moderate, golden orange
-   8:00-9:00 AM  Sun and cloud patches, bright, warm yellow-gold, hazy and reddened
+   8:00-9:00 AM  Sun and cloud patches, moderate, warm yellow-gold, hazy and reddened
    9:00-10:00 AM  Hard direct sun, bright, slightly warm, hazy and reddened
    10:00-10:13 AM  Hard direct sun, bright, slightly warm
   In the woods: high-contrast dappled light, bright highlights and dark pockets
-  Clouds: clear sky. Low/mid/high 0/9/0%
+  Clouds: scattered mid-level patches. Low/mid/high 0/22/0%
   Wind: 2 mph, gusts to 8, from NNW. Trees: leaves rustle, light twigs move. Water: light ripples: soft, broken reflections
   Temp: 28F (low 24), feels about the same. Dewpoint 20, spread 9
   Rain: Dry (chance 0%).
@@ -57,7 +57,7 @@ WATCHES
  FROST WATCH (71): low 23F, clear and calm.
 
 RIGHT NOW (observed)
- KOWD at 6:00 PM: 37F, dewpoint 19, wind 6 mph from NW, vis 10.0 mi, clouds CLR 12500 ft, 1021 hPa
+ KOWD at 8:30 PM: 30F, dewpoint 23, wind 0 mph from N, vis 10.0 mi, clouds CLR 12500 ft, 1023 hPa
  Clear
 
 FORECAST DISCUSSION
