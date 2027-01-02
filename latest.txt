@@ -1,26 +1,27 @@
-PHOTO CONDITIONS - Fri Jan 1, 6:54 PM
+PHOTO CONDITIONS - Fri Jan 1, 8:57 PM
 
 VERDICTS
- SUNRISE tomorrow 7:13 | moment: color 21 (faint color, mostly pale) | after sunrise: mostly filtered light, moderate; wind 5 mph; dry; 32F (feels 29)
+ SUNRISE tomorrow 7:13 | moment: color 25 (faint color, mostly pale) | after sunrise: soft overcast, dim; wind 5 mph; dry; 32F (feels 29)
  SUNSET tomorrow 4:23 | before sunset: soft overcast, dim; wind 7 mph; dry; 36F (feels 31) | moment: color 6 (little or no color expected)
 
 SUNRISE tomorrow, Sat Jan 2
  SUNRISE MOMENT (6:38-7:33 AM)
-  Sky color: 21/100, faint color, mostly pale
-  Horizon (ESE): BLOCKED (low cloud 43/38/86% at 25/75/150 km)
-  Light: Mostly filtered light; weak, soft shadows; dim. Tone: blue to pink glow, then deep orange-red at the horizon.
-  Clouds: a few small low puffs; mid-level gray veil (altostratus-like), sun dimmed. Low/mid/high 19/100/0%. Base ~8,700 ft
+  Sky color: 25/100, faint color, mostly pale
+  Horizon (ESE): clear (low cloud 15/1/43% at 25/75/150 km)
+  Light: Soft overcast; no direct sun: shadowless softbox light; dark and gloomy. Tone: blue to pink glow, then deep orange-red at the horizon.
+  Clouds: broken low cloud, big puffy or ragged (cumulus/stratocumulus); mid-level gray veil (altostratus-like), sun dimmed. Low/mid/high 60/100/0%. Base ~8,700 ft
   Wind: 3 mph, gusts to 9, from N. Trees: leaves rustle, light twigs move. Water: light ripples: soft, broken reflections
   Temp: 29F, feels about the same. Dewpoint 24, spread 4
   Rain: Dry (chance 6%).
   Atmosphere: clear air, humid (RH 83%), visibility 9.0 mi. Smoke or heavy haze likely (muted contrast, red sun)
  AFTER SUNRISE (7:33-10:13 AM)
-  Light: Mostly filtered light; weak, soft shadows; ambient moderate. Tone: flat neutral gray-white, slightly cool.
-   7:33-8:00 AM  Mostly filtered light, dim, flat neutral gray-white, slightly cool
-   8:00-9:00 AM  Mostly filtered light, subdued, flat neutral gray-white, slightly cool
-   9:00-10:13 AM  Mostly filtered light, moderate, flat neutral gray-white, slightly cool
-  In the woods: even soft glow on the understory, saturated greens and browns
-  Clouds: a few small low puffs; mid-level gray veil (altostratus-like), sun dimmed. Low/mid/high 16/100/0%. Base ~6,800 ft
+  Light: Soft overcast; no direct sun: shadowless softbox light; ambient dim. Tone: flat neutral gray-white, slightly cool.
+   7:33-8:00 AM  Soft overcast, dark and gloomy, flat neutral gray-white, slightly cool
+   8:00-9:00 AM  Soft overcast, dim, flat neutral gray-white, slightly cool
+   9:00-10:00 AM  Mostly filtered light, moderate, flat neutral gray-white, slightly cool
+   10:00-10:13 AM  Soft overcast, dim, flat neutral gray-white, slightly cool
+  In the woods: dark understory; pines and hemlocks very dark
+  Clouds: broken low cloud, big puffy or ragged (cumulus/stratocumulus); mid-level gray veil (altostratus-like), sun dimmed. Low/mid/high 70/100/0%. Base ~6,800 ft
   Wind: 5 mph (2-7), gusts to 14, from N. Trees: leaves and small twigs in constant motion, small branches sway. Water: small waves: no reflections
   Temp: 32F, feels like 29 (wind chill). Dewpoint 27, spread 5
   Rain: Dry (chance 8%).
@@ -52,8 +53,8 @@ SUNSET tomorrow, Sat Jan 2
  Places: woods interior, hemlock and pine groves, streams (even light)
 
 RIGHT NOW (observed)
- KOWD at 6:30 PM: 30F, dewpoint 27, wind 0 mph from N, vis 10.0 mi, clouds BKN 10000 ft, 1022 hPa
- Mostly Cloudy
+ KOWD at 8:35 PM: 30F, dewpoint 25, wind 0 mph from N, vis 10.0 mi, clouds OVC 11000 ft, 1021 hPa
+ Cloudy
 
 FORECAST DISCUSSION
  NWS Boston/Norton forecast discussion (issued Fri 6:19 PM), verbatim:
